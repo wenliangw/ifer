@@ -12,6 +12,9 @@ catalog:
   typescript: 6.0.3
   '@types/node': 26.0.0
   vitest: 3.2.4
+  husky: 9.1.7
+  '@commitlint/cli': 21.3.0
+  '@commitlint/config-conventional': 21.3.0
 
 # vitest 依赖 esbuild 的原生二进制；pnpm 默认不跑构建脚本，这里显式放行
 onlyBuiltDependencies:
