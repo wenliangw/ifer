@@ -1,11 +1,11 @@
-import type { LogEntry, LogType, Output } from '../types/entry.ts'
 import { toStderr } from '../output/index.ts'
-import type { Logger } from '../types/logger.ts'
+import type { LogEntry, LogType } from '../types/entry.ts'
+import type { Logger, LoggerOptions } from '../types/logger.ts'
 
-export interface LoggerOptions {
-  /** Where entries go. Without one they are serialized to stderr. */
-  readonly output?: Output
-}
+/**
+ * Creates a logger that forwards each entry to `options.output`, defaulting to `toStderr`.
+ * Emission only: it does not filter, timestamp or render entries.
+ */
 export function createLogger(options: LoggerOptions = {}): Logger {
   const output = options.output ?? toStderr
 
