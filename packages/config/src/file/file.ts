@@ -59,6 +59,11 @@ export function writeConfig(file: string, path: readonly string[], value: unknow
     return { ok: false, reason: read.reason, detail: read.detail }
   }
 
+  const blocked = nonMappingAncestor(read.data, path)
+  if (blocked !== undefined) {
+    return { ok: false, reason: CONFIG_CODE.NOT_A_MAPPING, detail: { file, path: blocked } }
+  }
+
   const document = parseDocument(read.text === '' ? '' : read.text)
   document.setIn([...path], value)
   const next = document.toString()
@@ -75,6 +80,26 @@ export function writeConfig(file: string, path: readonly string[], value: unknow
   }
 
   return { ok: true, changed: true }
+}
+
+/**
+ * Returns the first segment whose existing value is not a mapping, when `path` would write
+ * under it. YAML `setIn` throws in that case; reporting it as a code keeps `write` a plain
+ * result.
+ */
+function nonMappingAncestor(data: Record<string, unknown>, path: readonly string[]): string | undefined {
+  let cursor: unknown = data
+  for (let index = 0; index < path.length - 1; index += 1) {
+    const segment = path[index]
+    if (segment === undefined || !isMapping(cursor)) {
+      return path.slice(0, index).join('.')
+    }
+    if (!Object.hasOwn(cursor, segment)) {
+      return undefined
+    }
+    cursor = cursor[segment]
+  }
+  return isMapping(cursor) ? undefined : path.slice(0, -1).join('.')
 }
 
 function writeAtomically(file: string, text: string): void {

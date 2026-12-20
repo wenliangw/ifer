@@ -1,6 +1,7 @@
 import type { ConfigCode } from '../codes/codes.ts'
 import type { ConfigIssue } from './issue.ts'
 
+/** Outcome of `get` or `write`: the value on success, or a stable reason code on failure. */
 export type ConfigResult<T> =
   | { readonly success: true; readonly value: T }
   | { readonly success: false; readonly reason: ConfigCode }
@@ -32,7 +33,9 @@ export interface Config {
    * key order, and replaces the file atomically so a failed write leaves the old file
    * intact. Writes the same value twice without touching the file.
    *
-   * Does not validate the value: call `check` when the result must satisfy a shape.
+   * Does not validate the value: call `check` when the result must satisfy a shape. Fails
+   * with `CONFIG_NOT_A_MAPPING` when a path segment meets a non-mapping, and with the file's
+   * own code when the file cannot be read or parsed; a failed write leaves the file unchanged.
    */
   write<T>(key: string, value: T): ConfigResult<T>
 

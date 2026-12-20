@@ -110,6 +110,17 @@ describe('write', () => {
     expect(readFileSync(file, 'utf8')).toBe(before)
   })
 
+  test('写入路径中途不是映射 → CONFIG_NOT_A_MAPPING，文件不动', () => {
+    const file = workspace(['llm: 3'].join('\n'))
+    const before = readFileSync(file, 'utf8')
+    const config = createConfig({ file })
+    expect(config.write('llm.model', 'x')).toEqual({
+      success: false,
+      reason: CONFIG_CODE.NOT_A_MAPPING,
+    })
+    expect(readFileSync(file, 'utf8')).toBe(before)
+  })
+
   test('不留 .tmp 残留', () => {
     const file = workspace()
     const config = createConfig({ file })
