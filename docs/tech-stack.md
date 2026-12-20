@@ -150,7 +150,7 @@ harness 主进程（完整权限，负责调度）
 
 工作区已搭好，四个实测结论：
 
-1. **跨包直接 import TS，不需要构建。** `packages/host/runtime` 里 `import { encodeLine } from '@ifer-ai/protocol'` 直接 `node packages/host/runtime/src/main.ts` 就能跑——因为包的 `exports` 指向 `./src/index.ts`，Node 26 原生 strip-types 直接吃。
+1. **跨包直接 import TS，不需要构建。** 包的 `exports` 指向 `./src/index.ts`，Node 26 原生 strip-types 直接吃——这条最初在 `protocol` 与 `host/runtime` 两个骨架上实测过（那两个骨架已随 2026-12 的结构重建删除）。
 2. **类型检查也认这条路径。** `tsc`（nodenext）通过 `exports` 解析到 `.ts`，靠 `allowImportingTsExtensions: true` + `noEmit`。实测零错误。
 3. **`erasableSyntaxOnly` 把约束交给编译器。** 它是 TS 的开关，不是纪律——写 `enum` 直接报 `TS1294: This syntax is not allowed when 'erasableSyntaxOnly' is enabled`。这正是 strip-only 需要的：**不许用的语法在类型检查阶段就拦住，而不是等到运行时炸。**
 4. **pnpm 11 不再自动跑构建脚本。** 装完会报 `ERR_PNPM_IGNORED_BUILDS: esbuild`，必须 `pnpm approve-builds --all` 放行（vitest 依赖 esbuild 的原生二进制）。
@@ -160,24 +160,25 @@ harness 主进程（完整权限，负责调度）
 - **`catalog:` 集中版本**（`pnpm-workspace.yaml` 的 `catalog:` 段）。各包只写 `"catalog:"`，避免同一个依赖在不同包里漂成不同版本。
 - **`onlyBuiltDependencies`**：显式列出允许跑构建脚本的包（目前只有 `esbuild`）。
 
-### 起手三个包
+### 当前两个包（2026-12）
 
 ```
 packages/
-  protocol/            事件与命令的类型 + JSONL 编解码（所有前端与宿主共享）
-  host/runtime/        事件日志 + 折叠示例（骨架）
+  config/              `@ifer-ai/config` —— YAML 配置的读取、写入与校验
+  logger/              `@ifer-ai/logger` —— 消息输出
 ```
 
-`host/runtime` 现在只做一件事：发事件、并证明 UI 能从事件流折叠出状态。loop / memory / roadmap 还没进来。
+最初的 `protocol` / `host/runtime` 骨架已随 2026-12 的结构重建删除。当前 `config` 只依赖 `yaml`，`logger` 无依赖；loop / memory / roadmap 还没有代码。
 
 ## 5. 依赖预算
 
-意图是**极少**。起手只需要：
+意图是**极少**。起手需要：
 
 ```
-cordis          插件框架
-yaml            frontmatter 解析
-（dev）typescript vitest
+cordis          插件框架（尚未接入）
+yaml            YAML 解析（config 使用）
+（dev）typescript vitest @types/node
+（dev）husky @commitlint/cli @commitlint/config-conventional   git 钩子与提交信息检查
 ```
 
 其余一律用 Node 内置：`node:fs`、`node:child_process`、`node:zlib`、`fetch`、`node:crypto`、`node:test`（备选）。
