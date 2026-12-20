@@ -1,0 +1,96 @@
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { dirname, join } from 'node:path'
+import { parseDocument } from 'yaml'
+import { CONFIG_CODE } from '../codes/codes.ts'
+import { isMapping } from '../lookup/lookup.ts'
+import type { ConfigCode } from '../codes/codes.ts'
+import type { FileRead, WriteOutcome } from './types/file.ts'
+
+export function defaultConfigFile(home: string = homedir()): string {
+  return join(home, '.ifer', 'config.yaml')
+}
+
+/**
+ * Reads and parses the file. A missing file is not an error: it reads as an empty mapping,
+ * because "not configured yet" is the normal starting state.
+ */
+export function readConfig(file: string): FileRead {
+  let text = ''
+  if (existsSync(file)) {
+    try {
+      text = readFileSync(file, 'utf8')
+    } catch (failure) {
+      return failureOf(CONFIG_CODE.FILE_UNREADABLE, file, (failure as Error).message)
+    }
+  }
+
+  if (text === '') {
+    return { ok: true, text, data: {} }
+  }
+
+  const document = parseDocument(text)
+  const firstError = document.errors[0]
+  if (firstError) {
+    return failureOf(CONFIG_CODE.PARSE_FAILED, file, firstError.message)
+  }
+
+  const parsed = document.toJS() as unknown
+  if (parsed === null || parsed === undefined) {
+    return { ok: true, text, data: {} }
+  }
+  if (!isMapping(parsed)) {
+    return failureOf(CONFIG_CODE.TOP_LEVEL_NOT_MAPPING, file, 'top level is not a mapping')
+  }
+
+  return { ok: true, text, data: parsed }
+}
+
+/**
+ * Sets one path and writes the file back.
+ *
+ * The file is edited as a yaml `Document` rather than re-serialized from a plain object,
+ * so hand-written comments and key order survive. The write itself is a temp file plus a
+ * rename: a half-written config is worse than none.
+ */
+export function writeConfig(file: string, path: readonly string[], value: unknown): WriteOutcome {
+  const read = readConfig(file)
+  if (!read.ok) {
+    return { ok: false, reason: read.reason, detail: read.detail }
+  }
+
+  const document = parseDocument(read.text === '' ? '' : read.text)
+  document.setIn([...path], value)
+  const next = document.toString()
+
+  // Serialization always ends with a newline; a file that had none is not a real change.
+  if (next.trimEnd() === read.text.trimEnd()) {
+    return { ok: true, changed: false }
+  }
+
+  try {
+    writeAtomically(file, next)
+  } catch (failure) {
+    return failureOf(CONFIG_CODE.WRITE_FAILED, file, (failure as Error).message)
+  }
+
+  return { ok: true, changed: true }
+}
+
+function writeAtomically(file: string, text: string): void {
+  const directory = dirname(file)
+  if (!existsSync(directory)) {
+    mkdirSync(directory, { recursive: true })
+  }
+  const temporary = `${file}.${process.pid}.${Date.now()}.tmp`
+  writeFileSync(temporary, text, 'utf8')
+  renameSync(temporary, file)
+}
+
+function failureOf(
+  reason: ConfigCode,
+  file: string,
+  detail: string,
+): { ok: false; reason: ConfigCode; detail: Record<string, unknown> } {
+  return { ok: false, reason, detail: { file, detail } }
+}

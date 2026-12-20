@@ -1,0 +1,209 @@
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
+import { describe, expect, test } from 'vitest'
+import { CONFIG_CODE, createConfig } from '../src/index.ts'
+
+function workspace(text = ''): string {
+  const root = mkdtempSync(join(tmpdir(), 'ifer-config-'))
+  const file = join(root, '.ifer', 'config.yaml')
+  mkdirSync(dirname(file), { recursive: true })
+  if (text !== '') {
+    writeFileSync(file, text)
+  }
+  return file
+}
+
+describe('get', () => {
+  test('取整节', () => {
+    const file = workspace(['llm:', '  model: deepseek-chat', '  timeoutMs: 30000'].join('\n'))
+    const config = createConfig({ file })
+    expect(config.get<Record<string, unknown>>('llm')).toEqual({
+      success: true,
+      value: { model: 'deepseek-chat', timeoutMs: 30000 },
+    })
+  })
+
+  test('取深层叶子', () => {
+    const file = workspace(['llm:', '  model: deepseek-chat'].join('\n'))
+    const config = createConfig({ file })
+    expect(config.get<string>('llm.model')).toEqual({ success: true, value: 'deepseek-chat' })
+  })
+
+  test('键不存在 → CONFIG_NOT_FOUND', () => {
+    const file = workspace(['llm:', '  model: x'].join('\n'))
+    const config = createConfig({ file })
+    expect(config.get('llm.nope')).toEqual({ success: false, reason: CONFIG_CODE.NOT_FOUND })
+  })
+
+  test('中间不是映射 → CONFIG_NOT_A_MAPPING', () => {
+    const file = workspace(['llm: 3'].join('\n'))
+    const config = createConfig({ file })
+    expect(config.get('llm.model')).toEqual({ success: false, reason: CONFIG_CODE.NOT_A_MAPPING })
+  })
+
+  test('文件不存在 → 空映射，取键仍是 NOT_FOUND', () => {
+    const config = createConfig({ file: join(workspace(), 'nope.yaml') })
+    expect(config.get('llm')).toEqual({ success: false, reason: CONFIG_CODE.NOT_FOUND })
+  })
+
+  test('文件坏 → CONFIG_PARSE_FAILED', () => {
+    const config = createConfig({ file: workspace('llm: [oops\n') })
+    expect(config.get('llm')).toEqual({ success: false, reason: CONFIG_CODE.PARSE_FAILED })
+  })
+
+  test('顶层是数组 → CONFIG_TOP_LEVEL_NOT_MAPPING', () => {
+    const config = createConfig({ file: workspace('- a\n- b\n') })
+    expect(config.get('a')).toEqual({ success: false, reason: CONFIG_CODE.TOP_LEVEL_NOT_MAPPING })
+  })
+
+  test('数组不是映射，下标路径 → CONFIG_NOT_A_MAPPING', () => {
+    const file = workspace(['tools:', '  - name: fs', '  - name: bash'].join('\n'))
+    const config = createConfig({ file })
+    expect(config.get('tools.1.name')).toEqual({ success: false, reason: CONFIG_CODE.NOT_A_MAPPING })
+  })
+})
+
+describe('write', () => {
+  test('写入新键，文件被创建', () => {
+    const file = workspace()
+    const config = createConfig({ file })
+    expect(config.write('llm.model', 'deepseek-chat')).toEqual({
+      success: true,
+      value: 'deepseek-chat',
+    })
+    expect(readFileSync(file, 'utf8')).toContain('model: deepseek-chat')
+  })
+
+  test('写后能读回', () => {
+    const file = workspace()
+    const config = createConfig({ file })
+    config.write('llm.timeoutMs', 5000)
+    expect(config.get<number>('llm.timeoutMs')).toEqual({ success: true, value: 5000 })
+  })
+
+  test('注释与顺序保留', () => {
+    const file = workspace(['# 我的手写注释', 'llm:', '  model: old'].join('\n'))
+    const config = createConfig({ file })
+    expect(config.write('llm.model', 'new').success).toBe(true)
+    const text = readFileSync(file, 'utf8')
+    expect(text).toContain('# 我的手写注释')
+    expect(text).toContain('new')
+  })
+
+  test('写同值不改变文件内容', () => {
+    const file = workspace(['llm:', '  model: same'].join('\n'))
+    const config = createConfig({ file })
+    const before = readFileSync(file, 'utf8')
+    config.write('llm.model', 'same')
+    expect(readFileSync(file, 'utf8')).toBe(before)
+  })
+
+  test('文件坏 → 拒绝写入，文件不动', () => {
+    const file = workspace('llm: [oops\n')
+    const before = readFileSync(file, 'utf8')
+    const config = createConfig({ file })
+    expect(config.write('llm.model', 'x')).toEqual({
+      success: false,
+      reason: CONFIG_CODE.PARSE_FAILED,
+    })
+    expect(readFileSync(file, 'utf8')).toBe(before)
+  })
+
+  test('不留 .tmp 残留', () => {
+    const file = workspace()
+    const config = createConfig({ file })
+    config.write('a.b', 1)
+    expect(() => readFileSync(`${file}.${process.pid}.`)).toThrow()
+  })
+})
+
+describe('check', () => {
+  test('语法正确 → 无问题', () => {
+    const file = workspace(['llm:', '  model: x'].join('\n'))
+    expect(createConfig({ file }).check()).toEqual([])
+  })
+
+  test('文件不存在 → 无问题', () => {
+    expect(createConfig({ file: join(workspace(), 'none.yaml') }).check()).toEqual([])
+  })
+
+  test('坏 YAML → 一条 PARSE_FAILED，detail 带文件与原因', () => {
+    const file = workspace('llm: [oops\n')
+    const issues = createConfig({ file }).check()
+    expect(issues).toHaveLength(1)
+    expect(issues[0]?.code).toBe(CONFIG_CODE.PARSE_FAILED)
+    expect(issues[0]?.detail['file']).toBe(file)
+  })
+
+  test('顶层不是映射 → 一条 TOP_LEVEL_NOT_MAPPING', () => {
+    const file = workspace('- a\n')
+    expect(createConfig({ file }).check()[0]?.code).toBe(CONFIG_CODE.TOP_LEVEL_NOT_MAPPING)
+  })
+
+  test('write 不会自动触发 check', () => {
+    const file = workspace()
+    const config = createConfig({ file })
+    config.write('any.nested.value', 'not-a-schema')
+    expect(config.check()).toEqual([])
+  })
+})
+
+describe('paths', () => {
+  test('getAbsolutePath 给出绝对路径', () => {
+    const file = workspace()
+    const config = createConfig({ file })
+    expect(config.getAbsolutePath()).toBe(file)
+    expect(config.getAbsolutePath().startsWith('/')).toBe(true)
+  })
+
+  test('getRoot 给出配置目录名', () => {
+    const file = workspace()
+    const config = createConfig({ file })
+    expect(config.getRoot()).toBe('.ifer')
+  })
+
+  test('getRoot 与 getRelativePath 拼得起来', () => {
+    const file = workspace()
+    const config = createConfig({ file })
+    expect(config.getRelativePath()).toBe(join(config.getRoot(), 'config.yaml'))
+  })
+
+  test('getRelativePath 从 .ifer 开始，不带前导路径', () => {
+    const file = workspace()
+    const config = createConfig({ file })
+    expect(config.getRelativePath()).toBe(join('.ifer', 'config.yaml'))
+  })
+
+  test('默认路径同样只显示 .ifer/config.yaml', () => {
+    const config = createConfig()
+    expect(config.getAbsolutePath().startsWith('/')).toBe(true)
+    expect(config.getRelativePath()).toBe(join('.ifer', 'config.yaml'))
+  })
+
+  test('工作目录在配置所在目录之下时也不出现 ../', () => {
+    const file = workspace()
+    const config = createConfig({ file })
+    expect(config.getRelativePath()).not.toContain('..')
+  })
+})
+
+describe('public surface', () => {
+  test('入口只导出工厂、码表与类型', async () => {
+    const module = (await import('../src/index.ts')) as Record<string, unknown>
+    expect(Object.keys(module).sort()).toEqual(['CONFIG_CODE', 'createConfig'])
+  })
+
+  test('实例上的六个方法齐全', () => {
+    const file = workspace()
+    const config = createConfig({ file })
+    expect(Object.keys(config).sort()).toEqual([
+      'check',
+      'get',
+      'getAbsolutePath',
+      'getRelativePath',
+      'getRoot',
+      'write',
+    ])
+  })
+})

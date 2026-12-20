@@ -1,0 +1,18 @@
+packages:
+  - 'packages/*'
+  - 'packages/*/*'
+
+allowBuilds:
+  esbuild: true
+
+# 版本集中在这里；各包只写 "catalog:"，避免同一依赖在不同包漂移
+catalog:
+  cordis: 4.0.0-rc.14
+  yaml: 2.8.1
+  typescript: 6.0.3
+  '@types/node': 26.0.0
+  vitest: 3.2.4
+
+# vitest 依赖 esbuild 的原生二进制；pnpm 默认不跑构建脚本，这里显式放行
+onlyBuiltDependencies:
+  - esbuild
