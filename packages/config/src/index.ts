@@ -1,5 +1,5 @@
 /**
- * @ifer/config — one YAML file behind a six-method surface.
+ * @ifer-ai/config — one YAML file behind a six-method surface.
  *
  * `get` and `write` take dot paths, `check` validates syntax and shape, and the three path
  * methods report where the file lives. Failures are stable codes: wording and authorization

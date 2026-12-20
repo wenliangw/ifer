@@ -308,6 +308,7 @@ export function checkFile(path: string, root: string): Violation[] {
 
   return violations
 }
+
 export function checkTree(root: string): Violation[] {
   const violations: Violation[] = []
   for (const target of TARGETS) {
