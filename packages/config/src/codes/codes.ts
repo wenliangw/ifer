@@ -1,11 +1,13 @@
 /**
- * Reason codes for a failed `get` or `write`, and for an issue from `check`.
+ * Codes carried by a `ConfigResult`, and by an issue from `check`.
  *
  * They are machine identifiers, never prose: the host maps them to its own wording and its
  * own language. All codes are uppercase and prefixed with `CONFIG_`, so a host can read
  * them without knowing which package produced them.
  */
 export const CONFIG_CODE = {
+  /** The operation succeeded. */
+  SUCCESS: 'CONFIG_SUCCESS',
   /** The key does not exist at that path. */
   NOT_FOUND: 'CONFIG_NOT_FOUND',
   /** A segment of the path met a value that is not a mapping. */

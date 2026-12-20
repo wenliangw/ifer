@@ -6,8 +6,8 @@ export type LogType = 'info' | 'warn' | 'error'
  * either adds it on the way out.
  */
 export interface LogEntry {
-  /** Numeric code chosen by the package that emitted the entry. */
-  readonly code: number
+  /** Stable code chosen by the package that emitted the entry. */
+  readonly code: string
   /** Message supplied by the emitter. */
   readonly message: string
   /** Which emission method produced this entry. */

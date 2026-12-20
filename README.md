@@ -53,15 +53,18 @@ const config = createConfig({ file: '.ifer/config.yaml' })
 
 const result = config.get<string>('llm.model')
 if (result.success) {
-  console.log(result.value)
+  console.log(result.data)
 }
 
 config.write('llm.model', 'deepseek-chat')
 config.check() // []
 ```
 
-`createConfig()` defaults to `~/.ifer/config.yaml`. `write` creates the file if missing,
-keeps hand-written comments, and never validates — call `check` when a shape must hold.
+`createConfig()` defaults to `~/.ifer/config.yaml`. Every result is `{ success, data } & LogResult`:
+success carries the data with `{ code: 'CONFIG_SUCCESS', logType: 'info' }`, failure carries
+`data: null` with a `CONFIG_*` code at error level (plus an optional `reason`). `write` creates
+the file if missing, keeps hand-written comments, and never validates — call `check` when a
+shape must hold.
 
 ### `@ifer-ai/logger`
 
@@ -71,11 +74,12 @@ Emission only. A logger carries what happened and stops there; rendering is the 
 import { createLogger, toStderr } from '@ifer-ai/logger'
 
 const logger = createLogger({ output: toStderr })
-logger.info(1001, 'config loaded')
+logger.info('APP_STARTED', 'ifer started')
 ```
 
-Every entry is `{ code: number, message: string, type: 'info' | 'warn' | 'error' }`.
+Every entry is `{ code: string, message: string, type: 'info' | 'warn' | 'error' }`.
 A host substitutes its own `output` to colour, translate or forward those entries.
+Types (including `LogResult`) are imported separately from `@ifer-ai/logger/types`.
 
 ## Documentation
 

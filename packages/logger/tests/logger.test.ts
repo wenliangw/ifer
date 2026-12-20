@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
-import { createLogger, toArray, toLines, type LogEntry } from '../src/index.ts'
+import { createLogger, toArray, toLines } from '../src/index.ts'
+import type { LogEntry } from '../src/types/index.ts'
 
 function capture(): { entries: LogEntry[]; logger: ReturnType<typeof createLogger> } {
   const entries: LogEntry[] = []
@@ -10,20 +11,20 @@ function capture(): { entries: LogEntry[]; logger: ReturnType<typeof createLogge
 describe('entry shape', () => {
   test('三个方法各自产出一条 code/message/type', () => {
     const { entries, logger } = capture()
-    logger.info(1001, 'loaded')
-    logger.warn(1002, 'slow')
-    logger.error(1003, 'broken')
+    logger.info('TEST_LOADED', 'loaded')
+    logger.warn('TEST_SLOW', 'slow')
+    logger.error('TEST_BROKEN', 'broken')
 
     expect(entries).toEqual([
-      { code: 1001, message: 'loaded', type: 'info' },
-      { code: 1002, message: 'slow', type: 'warn' },
-      { code: 1003, message: 'broken', type: 'error' },
+      { code: 'TEST_LOADED', message: 'loaded', type: 'info' },
+      { code: 'TEST_SLOW', message: 'slow', type: 'warn' },
+      { code: 'TEST_BROKEN', message: 'broken', type: 'error' },
     ])
   })
 
   test('entry 只含三个字段，不夹带时间或作用域', () => {
     const { entries, logger } = capture()
-    logger.info(1, 'x')
+    logger.info('TEST_ONE', 'x')
     expect(Object.keys(entries[0] ?? {})).toEqual(['code', 'message', 'type'])
   })
 })
@@ -38,21 +39,25 @@ describe('output', () => {
     }
     process.stderr.write = spy as typeof process.stderr.write
     try {
-      createLogger().warn(2001, 'disk almost full')
+      createLogger().warn('TEST_DISK_FULL', 'disk almost full')
     } finally {
       process.stderr.write = original
     }
-    expect(JSON.parse(lines[0] ?? '{}')).toEqual({ code: 2001, message: 'disk almost full', type: 'warn' })
+    expect(JSON.parse(lines[0] ?? '{}')).toEqual({
+      code: 'TEST_DISK_FULL',
+      message: 'disk almost full',
+      type: 'warn',
+    })
   })
 
   test('toLines 把每条记录序列化成一行', () => {
     const lines: string[] = []
     const logger = createLogger({ output: toLines((line) => lines.push(line)) })
-    logger.info(1, 'a')
-    logger.error(2, 'b')
+    logger.info('TEST_A', 'a')
+    logger.error('TEST_B', 'b')
     expect(lines.map((line) => JSON.parse(line))).toEqual([
-      { code: 1, message: 'a', type: 'info' },
-      { code: 2, message: 'b', type: 'error' },
+      { code: 'TEST_A', message: 'a', type: 'info' },
+      { code: 'TEST_B', message: 'b', type: 'error' },
     ])
   })
 
@@ -61,8 +66,8 @@ describe('output', () => {
     const logger = createLogger({
       output: (entry) => rendered.push(`[${entry.code}] ${entry.message.toUpperCase()}`),
     })
-    logger.info(7, 'hello')
-    expect(rendered).toEqual(['[7] HELLO'])
+    logger.info('TEST_DEMO', 'hello')
+    expect(rendered).toEqual(['[TEST_DEMO] HELLO'])
   })
 
   test('滤掉 info 的 host 只是不往 output 里写', () => {
@@ -75,8 +80,8 @@ describe('output', () => {
         kept.push(entry)
       },
     })
-    logger.info(1, 'skip me')
-    logger.error(2, 'keep me')
+    logger.info('TEST_SKIP', 'skip me')
+    logger.error('TEST_KEEP', 'keep me')
     expect(kept).toHaveLength(1)
   })
 })

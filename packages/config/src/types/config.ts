@@ -1,10 +1,14 @@
-import type { ConfigCode } from '../codes/codes.ts'
+import type { LogResult } from '@ifer-ai/logger/types'
 import type { ConfigIssue } from './issue.ts'
 
-/** Outcome of `get` or `write`: the value on success, or a stable reason code on failure. */
+/**
+ * Result of `get` or `write`: the log half (code, logType, optional reason) joined with the
+ * outcome. Success has `data: T` and the info-level `CONFIG_SUCCESS` code; failure has
+ * `data: null` and an error-level `CONFIG_*` code.
+ */
 export type ConfigResult<T> =
-  | { readonly success: true; readonly value: T }
-  | { readonly success: false; readonly reason: ConfigCode }
+  | (LogResult & { readonly success: true; readonly data: T })
+  | (LogResult & { readonly success: false; readonly data: null })
 
 /**
  * The configuration surface over one YAML file.

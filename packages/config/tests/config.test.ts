@@ -14,61 +14,68 @@ function workspace(text = ''): string {
   return file
 }
 
+function success<T>(data: T) {
+  return { success: true, data, code: CONFIG_CODE.SUCCESS, logType: 'info' }
+}
+
+function failure(code: string) {
+  return { success: false, data: null, code, logType: 'error' }
+}
+
 describe('get', () => {
   test('取整节', () => {
     const file = workspace(['llm:', '  model: deepseek-chat', '  timeoutMs: 30000'].join('\n'))
     const config = createConfig({ file })
-    expect(config.get<Record<string, unknown>>('llm')).toEqual({
-      success: true,
-      value: { model: 'deepseek-chat', timeoutMs: 30000 },
-    })
+    expect(config.get<Record<string, unknown>>('llm')).toEqual(
+      success({ model: 'deepseek-chat', timeoutMs: 30000 }),
+    )
   })
 
   test('取深层叶子', () => {
     const file = workspace(['llm:', '  model: deepseek-chat'].join('\n'))
     const config = createConfig({ file })
-    expect(config.get<string>('llm.model')).toEqual({ success: true, value: 'deepseek-chat' })
+    expect(config.get<string>('llm.model')).toEqual(success('deepseek-chat'))
   })
 
   test('空 key / 空段 → CONFIG_INVALID_PATH', () => {
     const file = workspace(['a:', '  b: 1'].join('\n'))
     const config = createConfig({ file })
-    expect(config.get('')).toEqual({ success: false, reason: CONFIG_CODE.INVALID_PATH })
-    expect(config.get('a..b')).toEqual({ success: false, reason: CONFIG_CODE.INVALID_PATH })
-    expect(config.get('a.')).toEqual({ success: false, reason: CONFIG_CODE.INVALID_PATH })
+    expect(config.get('')).toEqual(failure(CONFIG_CODE.INVALID_PATH))
+    expect(config.get('a..b')).toEqual(failure(CONFIG_CODE.INVALID_PATH))
+    expect(config.get('a.')).toEqual(failure(CONFIG_CODE.INVALID_PATH))
   })
 
   test('键不存在 → CONFIG_NOT_FOUND', () => {
     const file = workspace(['llm:', '  model: x'].join('\n'))
     const config = createConfig({ file })
-    expect(config.get('llm.nope')).toEqual({ success: false, reason: CONFIG_CODE.NOT_FOUND })
+    expect(config.get('llm.nope')).toEqual(failure(CONFIG_CODE.NOT_FOUND))
   })
 
   test('中间不是映射 → CONFIG_NOT_A_MAPPING', () => {
     const file = workspace(['llm: 3'].join('\n'))
     const config = createConfig({ file })
-    expect(config.get('llm.model')).toEqual({ success: false, reason: CONFIG_CODE.NOT_A_MAPPING })
+    expect(config.get('llm.model')).toEqual(failure(CONFIG_CODE.NOT_A_MAPPING))
   })
 
   test('文件不存在 → 空映射，取键仍是 NOT_FOUND', () => {
     const config = createConfig({ file: join(workspace(), 'nope.yaml') })
-    expect(config.get('llm')).toEqual({ success: false, reason: CONFIG_CODE.NOT_FOUND })
+    expect(config.get('llm')).toEqual(failure(CONFIG_CODE.NOT_FOUND))
   })
 
   test('文件坏 → CONFIG_PARSE_FAILED', () => {
     const config = createConfig({ file: workspace('llm: [oops\n') })
-    expect(config.get('llm')).toEqual({ success: false, reason: CONFIG_CODE.PARSE_FAILED })
+    expect(config.get('llm')).toMatchObject(failure(CONFIG_CODE.PARSE_FAILED))
   })
 
   test('顶层是数组 → CONFIG_TOP_LEVEL_NOT_MAPPING', () => {
     const config = createConfig({ file: workspace('- a\n- b\n') })
-    expect(config.get('a')).toEqual({ success: false, reason: CONFIG_CODE.TOP_LEVEL_NOT_MAPPING })
+    expect(config.get('a')).toMatchObject(failure(CONFIG_CODE.TOP_LEVEL_NOT_MAPPING))
   })
 
   test('数组不是映射，下标路径 → CONFIG_NOT_A_MAPPING', () => {
     const file = workspace(['tools:', '  - name: fs', '  - name: bash'].join('\n'))
     const config = createConfig({ file })
-    expect(config.get('tools.1.name')).toEqual({ success: false, reason: CONFIG_CODE.NOT_A_MAPPING })
+    expect(config.get('tools.1.name')).toEqual(failure(CONFIG_CODE.NOT_A_MAPPING))
   })
 })
 
@@ -76,10 +83,7 @@ describe('write', () => {
   test('写入新键，文件被创建', () => {
     const file = workspace()
     const config = createConfig({ file })
-    expect(config.write('llm.model', 'deepseek-chat')).toEqual({
-      success: true,
-      value: 'deepseek-chat',
-    })
+    expect(config.write('llm.model', 'deepseek-chat')).toEqual(success('deepseek-chat'))
     expect(readFileSync(file, 'utf8')).toContain('model: deepseek-chat')
   })
 
@@ -87,7 +91,7 @@ describe('write', () => {
     const file = workspace()
     const config = createConfig({ file })
     config.write('llm.timeoutMs', 5000)
-    expect(config.get<number>('llm.timeoutMs')).toEqual({ success: true, value: 5000 })
+    expect(config.get<number>('llm.timeoutMs')).toEqual(success(5000))
   })
 
   test('注释与顺序保留', () => {
@@ -111,10 +115,7 @@ describe('write', () => {
     const file = workspace('llm: [oops\n')
     const before = readFileSync(file, 'utf8')
     const config = createConfig({ file })
-    expect(config.write('llm.model', 'x')).toEqual({
-      success: false,
-      reason: CONFIG_CODE.PARSE_FAILED,
-    })
+    expect(config.write('llm.model', 'x')).toMatchObject(failure(CONFIG_CODE.PARSE_FAILED))
     expect(readFileSync(file, 'utf8')).toBe(before)
   })
 
@@ -122,10 +123,7 @@ describe('write', () => {
     const file = workspace(['llm: 3'].join('\n'))
     const before = readFileSync(file, 'utf8')
     const config = createConfig({ file })
-    expect(config.write('llm.model', 'x')).toEqual({
-      success: false,
-      reason: CONFIG_CODE.NOT_A_MAPPING,
-    })
+    expect(config.write('llm.model', 'x')).toEqual(failure(CONFIG_CODE.NOT_A_MAPPING))
     expect(readFileSync(file, 'utf8')).toBe(before)
   })
 
@@ -133,8 +131,8 @@ describe('write', () => {
     const file = workspace(['a:', '  b: 1'].join('\n'))
     const before = readFileSync(file, 'utf8')
     const config = createConfig({ file })
-    expect(config.write('', 'x')).toEqual({ success: false, reason: CONFIG_CODE.INVALID_PATH })
-    expect(config.write('a..b', 'x')).toEqual({ success: false, reason: CONFIG_CODE.INVALID_PATH })
+    expect(config.write('', 'x')).toEqual(failure(CONFIG_CODE.INVALID_PATH))
+    expect(config.write('a..b', 'x')).toEqual(failure(CONFIG_CODE.INVALID_PATH))
     expect(readFileSync(file, 'utf8')).toBe(before)
   })
 
@@ -142,10 +140,7 @@ describe('write', () => {
     const file = workspace(['a: 1'].join('\n'))
     const before = readFileSync(file, 'utf8')
     const config = createConfig({ file })
-    expect(config.write('a', undefined)).toEqual({
-      success: false,
-      reason: CONFIG_CODE.INVALID_VALUE,
-    })
+    expect(config.write('a', undefined)).toEqual(failure(CONFIG_CODE.INVALID_VALUE))
     expect(readFileSync(file, 'utf8')).toBe(before)
   })
 
