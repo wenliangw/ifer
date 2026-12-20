@@ -1,5 +1,5 @@
 import { basename, dirname, relative } from 'node:path'
-import type { CoreContext } from '../types/context.ts'
+import type { CoreContext } from '../../types/context.ts'
 
 /** The config directory's own name, e.g. `.ifer`. */
 export function rootOf(context: CoreContext): string {

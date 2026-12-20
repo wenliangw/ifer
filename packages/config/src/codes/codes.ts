@@ -26,4 +26,3 @@ export const CONFIG_CODE = {
   INVALID_VALUE: 'CONFIG_INVALID_VALUE',
 } as const
 
-export type ConfigCode = (typeof CONFIG_CODE)[keyof typeof CONFIG_CODE]

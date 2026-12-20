@@ -4,8 +4,8 @@ import { dirname, join } from 'node:path'
 import { parseDocument } from 'yaml'
 import { CONFIG_CODE } from '../codes/codes.ts'
 import { isMapping } from '../lookup/lookup.ts'
-import type { ConfigCode } from '../codes/codes.ts'
-import type { FileRead, WriteOutcome } from './types/file.ts'
+import type { ConfigCode } from '../types/codes.ts'
+import type { FileRead, WriteOutcome } from '../types/file.ts'
 
 export function defaultConfigFile(home: string = homedir()): string {
   return join(home, '.ifer', 'config.yaml')

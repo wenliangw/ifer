@@ -3,7 +3,7 @@ import { readConfig } from '../../file/file.ts'
 import { getPath, segmentsOf } from '../../lookup/lookup.ts'
 import { failure, reasonFrom, success } from '../result.ts'
 import type { ConfigResult } from '../../types/config.ts'
-import type { CoreContext } from '../types/context.ts'
+import type { CoreContext } from '../../types/context.ts'
 
 /**
  * Reads the value behind a dot path. A deep key walks into nested mappings and returns the

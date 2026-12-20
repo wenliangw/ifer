@@ -1,5 +1,5 @@
 import { CONFIG_CODE } from '../codes/codes.ts'
-import type { ConfigCode } from '../codes/codes.ts'
+import type { ConfigCode } from '../types/codes.ts'
 import type { ConfigResult } from '../types/config.ts'
 
 /** Success: the value with info-level log metadata. */

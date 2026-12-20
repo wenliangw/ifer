@@ -1,4 +1,4 @@
-import type { ConfigCode } from '../codes/codes.ts'
+import type { ConfigCode } from './codes.ts'
 
 /** One problem found by `check`. `detail` carries data a host may show; the code says what it is. */
 export interface ConfigIssue {

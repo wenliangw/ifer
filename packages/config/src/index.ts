@@ -8,6 +8,6 @@
 
 export { CONFIG_CODE } from './codes/codes.ts'
 export { createConfig } from './core/create.ts'
-export type { ConfigCode } from './codes/codes.ts'
+export type { ConfigCode } from './types/codes.ts'
 export type { Config, ConfigResult, CreateConfigOptions } from './types/config.ts'
 export type { ConfigIssue } from './types/issue.ts'

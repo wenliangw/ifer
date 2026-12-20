@@ -1,4 +1,4 @@
-import type { ConfigCode } from '../../codes/codes.ts'
+import type { ConfigCode } from './codes.ts'
 
 /** The result of walking a dot path: the value behind it, or why the walk stopped. */
 export type Lookup =

@@ -3,7 +3,7 @@ import { writeConfig } from '../../file/file.ts'
 import { segmentsOf } from '../../lookup/lookup.ts'
 import { failure, reasonFrom, success } from '../result.ts'
 import type { ConfigResult } from '../../types/config.ts'
-import type { CoreContext } from '../types/context.ts'
+import type { CoreContext } from '../../types/context.ts'
 
 /**
  * Sets the value behind a dot path and writes the file back.

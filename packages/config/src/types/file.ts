@@ -1,4 +1,4 @@
-import type { ConfigCode } from '../../codes/codes.ts'
+import type { ConfigCode } from './codes.ts'
 
 /**
  * What a read produced. A missing file is a success with empty data, not a failure: not

@@ -1,5 +1,5 @@
 import { CONFIG_CODE } from '../codes/codes.ts'
-import type { Lookup } from './types/lookup.ts'
+import type { Lookup } from '../types/lookup.ts'
 
 /**
  * Walks a dot path. A missing final key and a non-mapping intermediate are different
