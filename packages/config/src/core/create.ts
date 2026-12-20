@@ -2,7 +2,13 @@ import { checkFile } from './check/check.ts'
 import { readValue } from './read/read.ts'
 import { writeValue } from './write/write.ts'
 import { resolveContext } from './context.ts'
-import { absolutePathOf, relativePathOf, rootOf } from './path/path.ts'
+import {
+  absolutePathOf,
+  absoluteRootOf,
+  displayPathOf,
+  relativePathTo,
+  rootNameOf,
+} from './path/path.ts'
 import type { Config, CreateConfigOptions } from '../types/config.ts'
 
 /**
@@ -16,8 +22,10 @@ export function createConfig(options: CreateConfigOptions = {}): Config {
     get: (key) => readValue(context, key),
     write: (key, value) => writeValue(context, key, value),
     check: () => checkFile(context),
-    getRoot: () => rootOf(context),
     getAbsolutePath: () => absolutePathOf(context),
-    getRelativePath: () => relativePathOf(context),
+    getAbsoluteRoot: () => absoluteRootOf(context),
+    getPathRelativeTo: (base) => relativePathTo(context, base),
+    getRootName: () => rootNameOf(context),
+    getDisplayPath: () => displayPathOf(context),
   }
 }

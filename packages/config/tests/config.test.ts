@@ -1,6 +1,6 @@
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
-import { dirname, join, resolve } from 'node:path'
+import { basename, dirname, join, resolve } from 'node:path'
 import { describe, expect, test } from 'vitest'
 import { CONFIG_CODE, createConfig } from '../src/index.ts'
 
@@ -191,52 +191,77 @@ describe('paths', () => {
     expect(config.getAbsolutePath().startsWith('/')).toBe(true)
   })
 
-  test('getRoot 给出配置目录名', () => {
+  test('getAbsoluteRoot 是配置文件所在目录的绝对路径', () => {
     const file = workspace()
     const config = createConfig({ file })
-    expect(config.getRoot()).toBe('.ifer')
+    expect(config.getAbsoluteRoot()).toBe(dirname(file))
+    expect(join(config.getAbsoluteRoot(), basename(config.getAbsolutePath()))).toBe(
+      config.getAbsolutePath(),
+    )
   })
 
-  test('getRoot 与 getRelativePath 拼得起来', () => {
+  test('getPathRelativeTo 按显式绝对 base 计算相对路径', () => {
     const file = workspace()
     const config = createConfig({ file })
-    expect(config.getRelativePath()).toBe(join(config.getRoot(), 'config.yaml'))
+    const base = dirname(dirname(file))
+    expect(config.getPathRelativeTo(base)).toBe(join('.ifer', 'config.yaml'))
+    expect(config.getPathRelativeTo(join(base, 'nested'))).toBe(
+      join('..', '.ifer', 'config.yaml'),
+    )
   })
 
-  test('getRelativePath 从 .ifer 开始，不带前导路径', () => {
+  test('getPathRelativeTo 拒绝相对 base', () => {
     const file = workspace()
     const config = createConfig({ file })
-    expect(config.getRelativePath()).toBe(join('.ifer', 'config.yaml'))
+    expect(() => config.getPathRelativeTo('.')).toThrowError(TypeError)
+  })
+
+  test('getRootName 给出配置目录名', () => {
+    const file = workspace()
+    const config = createConfig({ file })
+    expect(config.getRootName()).toBe('.ifer')
+  })
+
+  test('getRootName 与 getDisplayPath 拼得起来', () => {
+    const file = workspace()
+    const config = createConfig({ file })
+    expect(config.getDisplayPath()).toBe(join(config.getRootName(), 'config.yaml'))
+  })
+
+  test('getDisplayPath 从 .ifer 开始，不带前导路径', () => {
+    const file = workspace()
+    const config = createConfig({ file })
+    expect(config.getDisplayPath()).toBe(join('.ifer', 'config.yaml'))
   })
 
   test('默认路径同样只显示 .ifer/config.yaml', () => {
     const config = createConfig()
     expect(config.getAbsolutePath().startsWith('/')).toBe(true)
-    expect(config.getRelativePath()).toBe(join('.ifer', 'config.yaml'))
+    expect(config.getDisplayPath()).toBe(join('.ifer', 'config.yaml'))
   })
 
   test('工作目录在配置所在目录之下时也不出现 ../', () => {
     const file = workspace()
     const config = createConfig({ file })
-    expect(config.getRelativePath()).not.toContain('..')
+    expect(config.getDisplayPath()).not.toContain('..')
   })
 
   test('file 开头的 ~ 展开到家目录', () => {
     const config = createConfig({ file: '~/.ifer/config.yaml' })
     expect(config.getAbsolutePath()).toBe(join(homedir(), '.ifer', 'config.yaml'))
-    expect(config.getRelativePath()).toBe(join('.ifer', 'config.yaml'))
+    expect(config.getDisplayPath()).toBe(join('.ifer', 'config.yaml'))
   })
 
   test('其他相对路径在构造时按 cwd 解析成绝对路径', () => {
     const config = createConfig({ file: '.ifer/config.yaml' })
     expect(config.getAbsolutePath()).toBe(resolve('.ifer', 'config.yaml'))
-    expect(config.getRelativePath()).toBe(join('.ifer', 'config.yaml'))
+    expect(config.getDisplayPath()).toBe(join('.ifer', 'config.yaml'))
   })
 
   test('非 .ifer 深层路径只保留最后两段', () => {
     const config = createConfig({ file: '/tmp/a/b/c/config.yaml' })
-    expect(config.getRoot()).toBe('c')
-    expect(config.getRelativePath()).toBe(join('c', 'config.yaml'))
+    expect(config.getRootName()).toBe('c')
+    expect(config.getDisplayPath()).toBe(join('c', 'config.yaml'))
   })
 })
 
@@ -253,8 +278,10 @@ describe('public surface', () => {
       'check',
       'get',
       'getAbsolutePath',
-      'getRelativePath',
-      'getRoot',
+      'getAbsoluteRoot',
+      'getDisplayPath',
+      'getPathRelativeTo',
+      'getRootName',
       'write',
     ])
   })

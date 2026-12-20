@@ -55,22 +55,34 @@ export interface Config {
   check(): readonly ConfigIssue[]
 
   /**
-   * The config directory's own name, without its parents — `.ifer` by default.
-   *
-   * It composes with `getRelativePath`, which is that name joined with the file name.
+   * Absolute path of the config file. Resolved once at construction and independent of
+   * later working-directory changes; safe for file operations.
    */
-  getRoot(): string
-
-  /** The config file's absolute path, ready to open or report. */
   getAbsolutePath(): string
 
   /**
-   * The config file's path relative to the directory that holds its own directory.
-   *
-   * A file under `.ifer/` therefore reads `.ifer/config.yaml`, never a path climbing out
-   * of the working directory. Only the last two segments are kept.
+   * Absolute path of the directory that contains the config file; safe for operations on
+   * sibling files.
    */
-  getRelativePath(): string
+  getAbsoluteRoot(): string
+
+  /**
+   * Path of the config file relative to an explicit absolute base directory, such as a
+   * workspace root. The base must be absolute; a relative base throws a TypeError because
+   * it would silently depend on the working directory.
+   *
+   * The result may contain `..` when the file is outside the base.
+   */
+  getPathRelativeTo(base: string): string
+
+  /** The config directory's own name, e.g. `.ifer`. Display only — not a filesystem path. */
+  getRootName(): string
+
+  /**
+   * Short display path: the root name joined with the file name, e.g. `.ifer/config.yaml`.
+   * Display only — never pass it to the filesystem. Only the last two segments are kept.
+   */
+  getDisplayPath(): string
 }
 
 /** What `createConfig` accepts. Everything is optional; nothing is read at construction. */
