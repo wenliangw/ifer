@@ -1,8 +1,20 @@
-import { resolve } from 'node:path'
+import { homedir } from 'node:os'
+import { join, resolve } from 'node:path'
 import { defaultConfigFile } from '../file/file.ts'
 import type { CoreContext } from '../types/context.ts'
 
+/** Expands a leading `~` or `~/` to the home directory; other paths pass through. */
+function expandHome(file: string): string {
+  if (file === '~') {
+    return homedir()
+  }
+  if (file.startsWith('~/') || file.startsWith('~\\')) {
+    return join(homedir(), file.slice(2))
+  }
+  return file
+}
+
 /** Resolves the file once so every method call sees the same absolute path. */
 export function resolveContext(file?: string): CoreContext {
-  return { file: resolve(file ?? defaultConfigFile()) }
+  return { file: resolve(expandHome(file ?? defaultConfigFile())) }
 }

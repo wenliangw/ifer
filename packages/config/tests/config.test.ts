@@ -1,6 +1,6 @@
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { homedir, tmpdir } from 'node:os'
+import { dirname, join, resolve } from 'node:path'
 import { describe, expect, test } from 'vitest'
 import { CONFIG_CODE, createConfig } from '../src/index.ts'
 
@@ -219,6 +219,24 @@ describe('paths', () => {
     const file = workspace()
     const config = createConfig({ file })
     expect(config.getRelativePath()).not.toContain('..')
+  })
+
+  test('file 开头的 ~ 展开到家目录', () => {
+    const config = createConfig({ file: '~/.ifer/config.yaml' })
+    expect(config.getAbsolutePath()).toBe(join(homedir(), '.ifer', 'config.yaml'))
+    expect(config.getRelativePath()).toBe(join('.ifer', 'config.yaml'))
+  })
+
+  test('其他相对路径在构造时按 cwd 解析成绝对路径', () => {
+    const config = createConfig({ file: '.ifer/config.yaml' })
+    expect(config.getAbsolutePath()).toBe(resolve('.ifer', 'config.yaml'))
+    expect(config.getRelativePath()).toBe(join('.ifer', 'config.yaml'))
+  })
+
+  test('非 .ifer 深层路径只保留最后两段', () => {
+    const config = createConfig({ file: '/tmp/a/b/c/config.yaml' })
+    expect(config.getRoot()).toBe('c')
+    expect(config.getRelativePath()).toBe(join('c', 'config.yaml'))
   })
 })
 

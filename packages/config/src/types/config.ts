@@ -78,7 +78,8 @@ export interface CreateConfigOptions {
   /**
    * The YAML file to manage. Defaults to `~/.ifer/config.yaml`.
    *
-   * A relative path is resolved against the working directory once, at construction.
+   * A leading `~` or `~/` is expanded to the home directory. Any other relative path is
+   * resolved against the working directory once, at construction.
    */
   readonly file?: string
 }
