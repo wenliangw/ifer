@@ -20,9 +20,10 @@ export interface Config {
    * shallow key returns the mapping itself (`'llm'`). Array indices are not part of the
    * path syntax.
    *
-   * Fails with `CONFIG_NOT_FOUND` when the key is absent, `CONFIG_NOT_A_MAPPING` when the
-   * walk meets a non-mapping before reaching the key, and the file's own code when the
-   * file cannot be read or parsed.
+   * Fails with `CONFIG_INVALID_PATH` when the key is empty or has an empty segment,
+   * `CONFIG_NOT_FOUND` when the key is absent, `CONFIG_NOT_A_MAPPING` when the walk meets
+   * a non-mapping before reaching the key, and the file's own code when the file cannot
+   * be read or parsed.
    */
   get<T>(key: string): ConfigResult<T>
 
@@ -33,9 +34,11 @@ export interface Config {
    * key order, and replaces the file atomically so a failed write leaves the old file
    * intact. Writes the same value twice without touching the file.
    *
-   * Does not validate the value: call `check` when the result must satisfy a shape. Fails
-   * with `CONFIG_NOT_A_MAPPING` when a path segment meets a non-mapping, and with the file's
-   * own code when the file cannot be read or parsed; a failed write leaves the file unchanged.
+   * Does not validate the value: call `check` when the result must satisfy a shape.
+   * Rejects an empty or empty-segment key with `CONFIG_INVALID_PATH` and an undefined
+   * value with `CONFIG_INVALID_VALUE`. Fails with `CONFIG_NOT_A_MAPPING` when a path
+   * segment meets a non-mapping, and with the file's own code when the file cannot be
+   * read or parsed; a failed write leaves the file unchanged.
    */
   write<T>(key: string, value: T): ConfigResult<T>
 

@@ -18,6 +18,10 @@ export const CONFIG_CODE = {
   FILE_UNREADABLE: 'CONFIG_FILE_UNREADABLE',
   /** The write itself failed; the file on disk is unchanged. */
   WRITE_FAILED: 'CONFIG_WRITE_FAILED',
+  /** The key is empty or contains an empty dot path segment. */
+  INVALID_PATH: 'CONFIG_INVALID_PATH',
+  /** The value to write is undefined, which is not a YAML value. */
+  INVALID_VALUE: 'CONFIG_INVALID_VALUE',
 } as const
 
 export type ConfigCode = (typeof CONFIG_CODE)[keyof typeof CONFIG_CODE]

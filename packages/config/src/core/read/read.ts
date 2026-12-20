@@ -1,5 +1,6 @@
+import { CONFIG_CODE } from '../../codes/codes.ts'
 import { readConfig } from '../../file/file.ts'
-import { getPath } from '../../lookup/lookup.ts'
+import { getPath, segmentsOf } from '../../lookup/lookup.ts'
 import type { ConfigResult } from '../../types/config.ts'
 import type { CoreContext } from '../types/context.ts'
 
@@ -12,6 +13,9 @@ import type { CoreContext } from '../types/context.ts'
  * file cannot be parsed.
  */
 export function readValue<T>(context: CoreContext, key: string): ConfigResult<T> {
+  if (segmentsOf(key) === undefined) {
+    return { success: false, reason: CONFIG_CODE.INVALID_PATH }
+  }
   const read = readConfig(context.file)
   if (!read.ok) {
     return { success: false, reason: read.reason }

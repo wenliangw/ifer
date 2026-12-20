@@ -1,3 +1,4 @@
+import { CONFIG_CODE } from '../../codes/codes.ts'
 import { writeConfig } from '../../file/file.ts'
 import { segmentsOf } from '../../lookup/lookup.ts'
 import type { ConfigResult } from '../../types/config.ts'
@@ -15,7 +16,14 @@ export function writeValue<T>(
   key: string,
   value: T,
 ): ConfigResult<T> {
-  const outcome = writeConfig(context.file, segmentsOf(key), value)
+  const path = segmentsOf(key)
+  if (path === undefined) {
+    return { success: false, reason: CONFIG_CODE.INVALID_PATH }
+  }
+  if (value === undefined) {
+    return { success: false, reason: CONFIG_CODE.INVALID_VALUE }
+  }
+  const outcome = writeConfig(context.file, path, value)
   if (!outcome.ok) {
     return { success: false, reason: outcome.reason }
   }
