@@ -9,7 +9,7 @@ function capture(): { entries: LogEntry[]; logger: ReturnType<typeof createLogge
 }
 
 describe('entry shape', () => {
-  test('三个方法各自产出一条 code/message/type', () => {
+  test('each method emits an entry with code, message and type', () => {
     const { entries, logger } = capture()
     logger.info('TEST_LOADED', 'loaded')
     logger.warn('TEST_SLOW', 'slow')
@@ -22,7 +22,7 @@ describe('entry shape', () => {
     ])
   })
 
-  test('entry 只含三个字段，不夹带时间或作用域', () => {
+  test('an entry contains only the three fields, with no timestamp or scope', () => {
     const { entries, logger } = capture()
     logger.info('TEST_ONE', 'x')
     expect(Object.keys(entries[0] ?? {})).toEqual(['code', 'message', 'type'])
@@ -30,7 +30,7 @@ describe('entry shape', () => {
 })
 
 describe('output', () => {
-  test('默认输出一行 JSON 到 stderr', () => {
+  test('the default output writes one JSON line to stderr', () => {
     const lines: string[] = []
     const original = process.stderr.write.bind(process.stderr)
     const spy = (chunk: string | Uint8Array): boolean => {
@@ -50,7 +50,7 @@ describe('output', () => {
     })
   })
 
-  test('toLines 把每条记录序列化成一行', () => {
+  test('toLines serializes each entry as one line', () => {
     const lines: string[] = []
     const logger = createLogger({ output: toLines((line) => lines.push(line)) })
     logger.info('TEST_A', 'a')
@@ -61,7 +61,7 @@ describe('output', () => {
     ])
   })
 
-  test('host 可以决定怎么渲染：拿到的就是数据', () => {
+  test('a host can render as it likes: it receives plain data', () => {
     const rendered: string[] = []
     const logger = createLogger({
       output: (entry) => rendered.push(`[${entry.code}] ${entry.message.toUpperCase()}`),
@@ -70,7 +70,7 @@ describe('output', () => {
     expect(rendered).toEqual(['[TEST_DEMO] HELLO'])
   })
 
-  test('滤掉 info 的 host 只是不往 output 里写', () => {
+  test('a host filters by not writing to its output', () => {
     const kept: LogEntry[] = []
     const logger = createLogger({
       output: (entry) => {
