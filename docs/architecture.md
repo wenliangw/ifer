@@ -15,7 +15,7 @@
 | `luxit` | *lucere* 的完成时：点亮是已完成、留下状态的动作 | 只押了「点亮」，没覆盖「先想后做」与「记忆基座」；读音还有两种 |
 | `ifer` | 承载：把规则与记忆编进路线图，再一路带到执行 | 现用名；后续工作都在这套名字下做 |
 
-作用域统一为 `@ifer-ai/*`：根包 `@ifer-ai/harness`，当前子包为 `@ifer-ai/config`、`@ifer-ai/logger`、`@ifer-ai/llm`、`@ifer-ai/command`。
+作用域统一为 `@ifer-ai/*`：根包 `@ifer-ai/harness`，当前子包为 `@ifer-ai/config`、`@ifer-ai/logger`、`@ifer-ai/llm`、`@ifer-ai/command`、`@ifer-ai/memory`。
 
 `@ifer` 换成 `@ifer-ai` 的原因：npm 上 `ifer` 这个包名已被占用，作用域改挂到新建的组织 `@ifer-ai`。**项目名仍是 `ifer`**——`.ifer` 配置目录、`vendor: 'ifer'` 这些是项目身份，不跟作用域一起改。
 
@@ -133,7 +133,7 @@ L2  任务上下文    每图一份，边做边记，随图归档
 
 新仓库，Cordis 做插件框架，按 DSH 的契约形状自研实现。模块边界如下（名字是建议，不是定稿）。
 
-当前已落地的包（2026-12）：`@ifer-ai/config`、`@ifer-ai/logger`、`@ifer-ai/llm`、`@ifer-ai/command`；Cordis 尚未接入。下面的模块划分是目标形态，尚未全部实现。
+当前已落地的包（2026-12）：`@ifer-ai/config`、`@ifer-ai/logger`、`@ifer-ai/llm`、`@ifer-ai/command`、`@ifer-ai/memory`；Cordis 尚未接入。下面的模块划分是目标形态，尚未全部实现。
 
 ```
 packages/

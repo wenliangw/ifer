@@ -6,9 +6,10 @@ ifer is an agent runtime built on one substrate — memory — that compiles rul
 into a plan before execution and executes that plan with verifiable outcomes.
 
 > **Status: early development.** The design is written down in [`docs/`](docs/), currently in
-> Chinese. Four packages exist so far: `@ifer-ai/config`, `@ifer-ai/logger`,
-> `@ifer-ai/llm` and `@ifer-ai/command`; all are private to the workspace and not published to
-> npm yet. The runtime, memory, roadmap and host layers are still at the design stage.
+> Chinese. Five packages exist so far: `@ifer-ai/config`, `@ifer-ai/logger`,
+> `@ifer-ai/llm`, `@ifer-ai/command` and `@ifer-ai/memory`; all are private to the workspace and
+> not published to npm yet. Memory has a first core slice; the runtime, roadmap and host layers
+> are still at the design stage.
 
 ## Design in brief
 
@@ -29,6 +30,7 @@ packages/
   logger/   @ifer-ai/logger — message emission only; hosts render
   llm/      @ifer-ai/llm — streaming chat completions and tool calls (OpenAI + Claude)
   command/  @ifer-ai/command — local read_file / write_file / bash tools
+  memory/   @ifer-ai/memory — file-backed prose memory, literal search and deterministic route
 docs/       design documents (Chinese, v0)
 scripts/    style-check.ts — repository style guard
 ```
@@ -166,6 +168,52 @@ is reserved for unexpected program errors. The bash result is the raw
 `{ content }`, `write_file` returns `{ path, bytes }`, and tool errors are `{ error, message }`.
 The runtime serializes `data` for the model and owns logging and timing; the package never
 writes logs.
+
+### `@ifer-ai/memory`
+
+File-backed prose memory: one Markdown file per record, YAML frontmatter plus a free-form body.
+The memory root is the source of truth; this first slice has no database, no session log, no
+embeddings and no MCP surface.
+
+```ts
+import { createMemory } from '@ifer-ai/memory'
+
+const memory = createMemory({ root: '/abs/data/memory' })
+
+const created = await memory.write({
+  kind: 'decision',
+  scope: 'scenario',
+  scenario: 'code',
+  title: 'Use files as the source of truth',
+  when: ['when choosing a storage layer'],
+  applies: {
+    scenarios: ['code'],
+    nodes: ['planning'],
+    tags: ['architecture'],
+    enforcement: 'should',
+  },
+  body: '## Why\n\n...',
+})
+if (created.success) {
+  await memory.patch(
+    created.data.id,
+    { title: 'Use files as the truth' },
+    { expectedFingerprint: created.data.fingerprint },
+  )
+}
+await memory.search('cache') // literal title/when/body search
+await memory.route({ scenario: 'code', node: { kind: 'planning', tags: ['architecture'] } })
+await memory.list({ status: 'active' })
+await memory.check() // malformed files; valid records stay usable
+```
+
+`root` must be an absolute existing directory. `write` stores records at
+`scenarios/<scenario>/records/<kind>/<id>.md` (project scope adds
+`features/<project>/`), defaults `status: active` and `author: agent`, and returns a derived
+SHA-256 `fingerprint`. `patch` needs the current fingerprint (and optionally revision) so user
+edits are not silently overwritten. `route` is deterministic: active, non-archived, routable
+records by scenario, node kind, node tags and `must`. This v0 does not implement session logs,
+SQLite, MCP, task context, roadmap or background consolidation.
 
 ## Documentation
 
