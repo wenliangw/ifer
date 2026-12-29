@@ -22,7 +22,7 @@ export const MEMORY_KINDS = [
 ] as const
 
 export const MEMORY_SCOPES = ['scenario', 'project'] as const
-export const MEMORY_STATUSES = ['pending', 'active', 'superseded', 'retired'] as const
+export const MEMORY_STATUSES = ['active', 'superseded', 'retired'] as const
 export const MEMORY_AUTHORS = ['user', 'agent'] as const
 export const MEMORY_ENFORCEMENTS = ['must', 'should', 'info'] as const
 

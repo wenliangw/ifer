@@ -28,10 +28,10 @@
 
 | 记录类型 | 谁读它 | 是否校验 |
 |---|---|---|
-| 散文型（cognition / decision / taste / correction / tool / convention） | 只有模型读 | **不校验**——判断归 Agent，代码只保证存得住、找得到、不丢（沿用 mesync） |
+| 散文型（cognition / decision / taste / correction / tool / convention） | 只有模型读 | **校验最小信封**（frontmatter 的字段类型/枚举/必填/路径安全）；正文不校验，判断仍归 Agent |
 | 结构型（roadmap） | **代码要执行它**（验收标准要被求值、点亮要被判定） | **必须校验** |
 
-这是对 mesync「不做字段校验」的一条修正：它成立的前提是“没有代码依赖字段内容”。路线图打破了这个前提——`done_when` 会被 harness 拿去跑，格式错了就是把错误当验收。
+这是对 mesync「不做字段校验」的一条修正：它成立的前提是“没有代码依赖字段内容”。路线图打破了这个前提——`done_when` 会被 harness 拿去跑，格式错了就是把错误当验收。散文记录也至少要校验用于存储与路由的**最小信封**：路由要读 `id/kind/scope/status/applies` 等字段，字段坏了就找不回来；正文和判断仍不校验。
 
 ### 2.1 散文型记录
 
@@ -55,7 +55,7 @@ applies:                      # 筛选：机器读，全部可空
   tags: [architecture, dependency]
   enforcement: should         # must | should | info
 
-status: active                # pending | active | superseded | retired
+status: active                # active | superseded | retired
 archive: false                # 用户手动归档，归档后不进默认视图、不参与路由
 author: agent                 # user | agent
 created: 2026-12-06T07:02:41Z
@@ -71,7 +71,7 @@ source:                       # 出处：它凭什么成立
 
 ## 正文
 
-散文。不校验，不限制长度（注入时只取摘要）。
+散文。不校验正文内容和长度（注入时只取摘要）。
 ```
 
 | 字段 | 治什么 |
@@ -79,7 +79,7 @@ source:                       # 出处：它凭什么成立
 | `id` | 标题即地址（mesync 靠标题当文件名，改标题引用就断） |
 | `when` | 记录没有「情形」——重复认不出、联想无燃料 |
 | `applies` | 规则无法按场景 / 节点筛选 |
-| `status` | `_pending` 用目录当状态；否定后不标废 |
+| `status` | 用字段表达 active / superseded / retired；写入即事实，记错靠后续更正 |
 | `archive` | 用户主动收纳，区分「过时」与「暂时不想让它进上下文」 |
 | `revision` + `supersedes` | 写入没有「改」路径，同名加 `-2` |
 | `source` | 记忆没有出处，追不回哪次执行 |
@@ -241,11 +241,9 @@ prompt: 请看这张图是否满足空态要求
 
 ## 5. 状态机与工具
 
-散文记忆的状态机：
+散文记忆没有 pending 确认态：**写入即 active**。记忆写错是允许的，由用户或后续输入纠正。
 
 ```
-pending ──验证通过（产物被接纳 / 用户确认）──> active
-pending ──被否定────────────────> retired      （仅 pending 可物理删除）
 active  ──被取代────────────────> superseded  （supersedes 指向新记录）
 active  ──过期 / 被推翻──────────> retired
 ```

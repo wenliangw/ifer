@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, test } from 'vitest'
 import { MEMORY_CODE, createMemory } from '../src/index.ts'
-import type { MemoryResult, MemoryWriteInput } from '../src/index.ts'
+import type { MemoryResult, MemoryStatus, MemoryWriteInput } from '../src/index.ts'
 
 function memoryRoot(): string {
   return mkdtempSync(join(tmpdir(), 'ifer-memory-'))
@@ -89,6 +89,14 @@ describe('store', () => {
 
     const invalid = await memory.write(sample({ scenario: '../escape' }))
     expect(invalid).toMatchObject({ success: false, code: MEMORY_CODE.INVALID_INPUT })
+  })
+
+  test('rejects the removed pending status', async () => {
+    const memory = createMemory({ root: memoryRoot() })
+    const result = await memory.write(
+      sample({ status: 'pending' as unknown as MemoryStatus }),
+    )
+    expect(result).toMatchObject({ success: false, code: MEMORY_CODE.INVALID_INPUT })
   })
 })
 
