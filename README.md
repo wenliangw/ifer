@@ -6,9 +6,9 @@ ifer is an agent runtime built on one substrate — memory — that compiles rul
 into a plan before execution and executes that plan with verifiable outcomes.
 
 > **Status: early development.** The design is written down in [`docs/`](docs/), currently in
-> Chinese. Three packages exist so far: `@ifer-ai/config`, `@ifer-ai/logger` and
-> `@ifer-ai/llm`; all are private to the workspace and not published to npm yet. The runtime,
-> memory, roadmap and host layers are still at the design stage.
+> Chinese. Four packages exist so far: `@ifer-ai/config`, `@ifer-ai/logger`,
+> `@ifer-ai/llm` and `@ifer-ai/command`; all are private to the workspace and not published to
+> npm yet. The runtime, memory, roadmap and host layers are still at the design stage.
 
 ## Design in brief
 
@@ -28,6 +28,7 @@ packages/
   config/   @ifer-ai/config — read/write/check one YAML config file
   logger/   @ifer-ai/logger — message emission only; hosts render
   llm/      @ifer-ai/llm — streaming chat completions and tool calls (OpenAI + Claude)
+  command/  @ifer-ai/command — local read_file / write_file / bash tools
 docs/       design documents (Chinese, v0)
 scripts/    style-check.ts — repository style guard
 ```
@@ -139,6 +140,31 @@ yields `text` / `reasoning` deltas, complete `tool-call` chunks (arguments stay 
 string), optional `usage`, then either `finish` or a terminal `error` chunk. Expected failures
 carry `LLM_*` codes in the `LogResult` shape and never throw. Tool call fragments are assembled
 in this package.
+
+### `@ifer-ai/command`
+
+Local file and bash commands bound to a workspace root. `createCommand({ root })` returns
+model-facing tool definitions plus one executor; file paths and bash cwd stay inside the root.
+
+```ts
+import { createCommand } from '@ifer-ai/command'
+
+const command = createCommand({ root: '/abs/workspace' })
+
+const tools = command.definitions() // read_file / write_file / bash
+const result = await command.execute(call.name, call.arguments, { signal })
+
+if (result.success) {
+  // result.data.content is the text returned to the model
+  // result.data.details carries command/cwd/exitCode/stdout/stderr/path/bytes/durationMs/error
+}
+```
+
+Expected tool outcomes — including non-zero exit codes, missing files, path escapes, invalid
+arguments and timeouts/aborts — are `success: true` with the outcome in `data`; `success: false`
+is reserved for unexpected program errors. The bash `content` includes `exitCode` plus stdout and
+stderr, so the model can evaluate the result itself. The package never writes logs; the runtime
+or host records `details` via its event log / logger.
 
 ## Documentation
 
