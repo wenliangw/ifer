@@ -6,10 +6,11 @@ ifer is an agent runtime built on one substrate — memory — that compiles rul
 into a plan before execution and executes that plan with verifiable outcomes.
 
 > **Status: early development.** The design is written down in [`docs/`](docs/), currently in
-> Chinese. Six packages exist so far: `@ifer-ai/config`, `@ifer-ai/logger`,
-> `@ifer-ai/llm`, `@ifer-ai/command`, `@ifer-ai/memory` and `@ifer-ai/skills`; all are private to the workspace and
-> not published to npm yet. Memory has a read/write/split tree slice; the runtime, roadmap and host
-> layers are still at the design stage.
+> Chinese. Seven packages exist so far: `@ifer-ai/config`, `@ifer-ai/logger`,
+> `@ifer-ai/llm`, `@ifer-ai/command`, `@ifer-ai/memory`, `@ifer-ai/skills` and
+> `@ifer-ai/memory-pipeline`; all are private to the workspace and
+> not published to npm yet. Memory has a read/write/split tree slice and a dedicated memory
+> pipeline; the runtime, roadmap and host layers are still at the design stage.
 
 ## Design in brief
 
@@ -31,6 +32,7 @@ packages/
   llm/      @ifer-ai/llm — streaming chat completions and tool calls (OpenAI + Claude)
   command/  @ifer-ai/command — local read_file / write_file / bash tools
   memory/   @ifer-ai/memory — file-backed memory tree (read/write/split)
+  memory-pipeline/ @ifer-ai/memory-pipeline — two-stage memory curation pipeline
   skills/   @ifer-ai/skills — built-in skill registry and rules loader
 docs/       design documents (Chinese, v0)
 scripts/    style-check.ts — repository style guard
@@ -211,8 +213,8 @@ fields are preserved in `extra`). Path-derived fields (`id`, `kind`, `title`, `s
 
 Splitting a leaf evolves its file into a folder of smaller leaves, so scope gets smaller with
 path depth (for example `code-development-norms.md` becomes a folder containing
-`component-development-norms.md` and siblings). The memory pipeline execution and
-scope-aware route/search are later slices.
+`component-development-norms.md` and siblings). The dedicated memory pipeline lives in
+`@ifer-ai/memory-pipeline`; scope-aware route/search are later slices.
 
 ### `@ifer-ai/skills`
 
@@ -233,6 +235,27 @@ if (skill.success) {
   skill.data.rules.map((rule) => rule.path)
 }
 ```
+
+### `@ifer-ai/memory-pipeline`
+
+Dedicated memory curation pipeline. It loads the `memory-curator` skill from
+`@ifer-ai/skills`, asks the model for a semantic draft, reads only the local memory tree,
+asks for an operation plan, validates it, and applies it through `@ifer-ai/memory`
+(`write` / `update` / `split` / `skip`).
+
+```ts
+import { createMemoryPipeline } from '@ifer-ai/memory-pipeline'
+
+const pipeline = createMemoryPipeline({ memory, skills, llm })
+const result = await pipeline.process({
+  scenario: 'code',
+  candidate: '...',
+  source: { thread, node, evidence },
+})
+```
+
+The model produces plans; the pipeline validates them and never writes files directly.
+`source` is required on every candidate.
 
 ## Documentation
 

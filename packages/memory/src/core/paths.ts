@@ -61,6 +61,29 @@ export function parseMemoryPath(path: string): MemoryPathInfo | undefined {
   return { path, scenario, kind: kind as MemoryKind, area, leaf }
 }
 
+/** Parses a folder prefix under `scenarios/`, for scoped listing. */
+export function parseMemoryPrefix(prefix: string): readonly string[] | undefined {
+  const segments = prefix.split('/')
+  if (segments.length < 3 || segments[0] !== MEMORY_SCENARIOS_DIRECTORY) {
+    return undefined
+  }
+  const scenario = segments[1]
+  const kind = segments[2]
+  if (scenario === undefined || kind === undefined) {
+    return undefined
+  }
+  if (!MEMORY_SLUG.test(scenario) || !MEMORY_SLUG.test(kind)) {
+    return undefined
+  }
+  if (!(MEMORY_KINDS as readonly string[]).includes(kind)) {
+    return undefined
+  }
+  if (segments.slice(3).some((segment) => !MEMORY_SLUG.test(segment))) {
+    return undefined
+  }
+  return segments
+}
+
 /** Absolute file path of one leaf under the memory root. */
 export function memoryAbsolutePath(root: string, relativePath: string): string {
   return join(root, ...relativePath.split('/'))
@@ -91,9 +114,12 @@ async function walk(directory: string, segments: readonly string[], files: strin
   }
 }
 
-/** Returns every `.md` file under `scenarios/`, including invalid paths. */
-export async function scanMemoryFiles(root: string): Promise<string[]> {
+/** Returns every `.md` file under `scenarios/` or a folder prefix, including invalid paths. */
+export async function scanMemoryFiles(
+  root: string,
+  segments: readonly string[] = [MEMORY_SCENARIOS_DIRECTORY],
+): Promise<string[]> {
   const files: string[] = []
-  await walk(join(root, MEMORY_SCENARIOS_DIRECTORY), [MEMORY_SCENARIOS_DIRECTORY], files)
+  await walk(join(root, ...segments), [...segments], files)
   return files.sort()
 }

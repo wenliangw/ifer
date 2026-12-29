@@ -47,8 +47,8 @@ export interface MemorySplitOptions {
 export interface Memory {
   /** Reads one leaf by its tree path. */
   read(path: string): Promise<MemoryResult<MemoryLeaf>>
-  /** Lists every valid leaf, sorted by path. */
-  list(): Promise<MemoryResult<readonly MemoryLeaf[]>>
+  /** Lists every valid leaf, or only leaves under an optional folder prefix, sorted by path. */
+  list(prefix?: string): Promise<MemoryResult<readonly MemoryLeaf[]>>
   /** Reports invalid paths and leaf files without throwing. */
   check(): Promise<readonly MemoryIssue[]>
   /** Creates a new leaf at `path`; missing parent folders are created. */

@@ -379,4 +379,27 @@ applies:
     expect(leafOf(await memory.read(path))).toEqual(parent)
   })
 
+
+  test('lists leaves under an optional folder prefix', async () => {
+    const root = memoryRoot()
+    const memory = createMemory({ root })
+    const taste = 'scenarios/code/taste/area-a.md'
+    const nested = 'scenarios/code/taste/area-group/area-b.md'
+    const wiki = 'scenarios/code/wiki/area-c.md'
+    writeLeaf(root, taste, COMMON_FRONTMATTER)
+    writeLeaf(root, nested, COMMON_FRONTMATTER)
+    writeLeaf(root, wiki, COMMON_FRONTMATTER)
+
+    expect(leavesOf(await memory.list('scenarios/code/taste')).map((leaf) => leaf.path)).toEqual(
+      [taste, nested].sort(),
+    )
+    expect(leavesOf(await memory.list('scenarios/code/taste/area-group')).map((leaf) => leaf.path)).toEqual([
+      nested,
+    ])
+    expect(leavesOf(await memory.list('scenarios/code/taste/missing'))).toEqual([])
+
+    const invalid = await memory.list('scenarios/code/taste/NotSlug')
+    expect(invalid).toMatchObject({ success: false, code: MEMORY_CODE.INVALID_PATH })
+  })
+
 })

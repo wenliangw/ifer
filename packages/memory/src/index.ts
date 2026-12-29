@@ -7,7 +7,11 @@
  * pipeline and scope-aware routing come in later slices.
  */
 
-export { MEMORY_CODE } from './constants/index.ts'
+export {
+  MEMORY_CODE,
+  MEMORY_ENFORCEMENTS,
+  MEMORY_KINDS,
+} from './constants/index.ts'
 export { createMemory } from './core/index.ts'
 export type {
   Memory,

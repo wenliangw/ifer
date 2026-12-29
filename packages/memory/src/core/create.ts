@@ -12,7 +12,7 @@ export function createMemory(options: MemoryOptions): Memory {
   const root = resolveMemoryRoot(options.root)
   return {
     read: (path) => readMemory(root, path),
-    list: () => listMemory(root),
+    list: (prefix) => listMemory(root, prefix),
     check: () => checkMemory(root),
     write: (path, input) => writeMemory(root, path, input),
     update: (path, input, updateOptions) => updateMemory(root, path, input, updateOptions),
