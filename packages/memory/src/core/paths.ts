@@ -86,6 +86,25 @@ export function parseMemoryPrefix(prefix: string): readonly string[] | undefined
   return segments
 }
 
+/** Parses an overview folder path, defaulting to the scenarios root. */
+export function parseMemoryOverviewPath(path?: string): readonly string[] | undefined {
+  const value = path ?? MEMORY_SCENARIOS_DIRECTORY
+  const segments = value.split('/')
+  if (segments[0] !== MEMORY_SCENARIOS_DIRECTORY) {
+    return undefined
+  }
+  if (segments.some((segment) => segment.length === 0 || !MEMORY_SLUG.test(segment))) {
+    return undefined
+  }
+  if (segments.length >= 3) {
+    const kind = segments[2]
+    if (kind === undefined || !(MEMORY_KINDS as readonly string[]).includes(kind)) {
+      return undefined
+    }
+  }
+  return segments
+}
+
 /** Absolute file path of one leaf under the memory root. */
 export function memoryAbsolutePath(root: string, relativePath: string): string {
   return join(root, ...relativePath.split('/'))

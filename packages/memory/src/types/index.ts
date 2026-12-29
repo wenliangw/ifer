@@ -11,6 +11,11 @@ export type {
   MemoryUpdateOptions,
   MemoryWriteInput,
 } from './memory.ts'
+export type {
+  MemoryOverview,
+  MemoryOverviewFolder,
+  MemoryOverviewLeaf,
+} from './overview.ts'
 export type { MemoryPathInfo } from './path.ts'
 export type { MemoryResult } from './result.ts'
 export type { MemoryRouteInput } from './route.ts'

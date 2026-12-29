@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { describe, expect, test } from 'vitest'
 import { MEMORY_CODE, createMemory } from '../src/index.ts'
-import type { MemoryLeaf, MemoryResult } from '../src/index.ts'
+import type { MemoryLeaf, MemoryOverview, MemoryResult } from '../src/index.ts'
 
 function memoryRoot(): string {
   return mkdtempSync(join(tmpdir(), 'ifer-memory-tree-'))
@@ -22,6 +22,13 @@ function leafOf(result: MemoryResult<MemoryLeaf>): MemoryLeaf {
 }
 
 function leavesOf(result: MemoryResult<readonly MemoryLeaf[]>): readonly MemoryLeaf[] {
+  if (!result.success) {
+    throw new Error(`expected success, got ${result.code}: ${result.reason ?? ''}`)
+  }
+  return result.data
+}
+
+function overviewOf(result: MemoryResult<MemoryOverview>): MemoryOverview {
   if (!result.success) {
     throw new Error(`expected success, got ${result.code}: ${result.reason ?? ''}`)
   }
@@ -511,6 +518,62 @@ applies:
         }),
       ),
     ).toEqual([])
+  })
+
+
+  test('overviews immediate folders and leaf summaries without bodies', async () => {
+    const root = memoryRoot()
+    const memory = createMemory({ root })
+    await memory.write('scenarios/code/taste/design-language-norms.md', { body: 'design' })
+    await memory.write('scenarios/code/taste/retired-rule.md', {
+      body: 'retired',
+      status: 'retired',
+    })
+    await memory.write('scenarios/code/taste/code-development-norms/component-development-norms.md', {
+      body: 'component',
+    })
+    await memory.write('scenarios/code/wiki/project-facts.md', { body: 'facts' })
+    await memory.write('scenarios/design/taste/design-rule.md', { body: 'design scenario' })
+
+    const rootOverview = overviewOf(await memory.overview())
+    expect(rootOverview.path).toBe('scenarios')
+    expect(rootOverview.folders.map((folder) => folder.path)).toEqual([
+      'scenarios/code',
+      'scenarios/design',
+    ])
+    expect(rootOverview.leaves).toEqual([])
+
+    const scenarioOverview = overviewOf(await memory.overview('scenarios/code'))
+    expect(scenarioOverview.folders.map((folder) => folder.path)).toEqual([
+      'scenarios/code/taste',
+      'scenarios/code/wiki',
+    ])
+    expect(scenarioOverview.leaves).toEqual([])
+
+    const tasteOverview = overviewOf(await memory.overview('scenarios/code/taste'))
+    expect(tasteOverview.folders.map((folder) => folder.path)).toEqual([
+      'scenarios/code/taste/code-development-norms',
+    ])
+    expect(tasteOverview.leaves.map((leaf) => leaf.path)).toEqual([
+      'scenarios/code/taste/design-language-norms.md',
+      'scenarios/code/taste/retired-rule.md',
+    ])
+    const retired = tasteOverview.leaves.find((leaf) => leaf.name === 'retired-rule')
+    expect(retired).toMatchObject({ kind: 'taste', status: 'retired', archive: false })
+    expect(tasteOverview.leaves[0]).not.toHaveProperty('body')
+
+    const areaOverview = overviewOf(
+      await memory.overview('scenarios/code/taste/code-development-norms'),
+    )
+    expect(areaOverview.leaves.map((leaf) => leaf.path)).toEqual([
+      'scenarios/code/taste/code-development-norms/component-development-norms.md',
+    ])
+
+    const missing = overviewOf(await memory.overview('scenarios/code/taste/missing'))
+    expect(missing).toEqual({ path: 'scenarios/code/taste/missing', folders: [], leaves: [] })
+
+    const invalid = await memory.overview('scenarios/code/taste/NotSlug')
+    expect(invalid).toMatchObject({ success: false, code: MEMORY_CODE.INVALID_PATH })
   })
 
 })
