@@ -8,7 +8,7 @@ import type {
 import { buildFailureResult, messageOf, buildSuccessResult, sha256 } from '../../utils/index.ts'
 import { writeFileAtomic } from '../atomic.ts'
 import { serializeMemoryFile } from '../format.ts'
-import { memoryAbsolutePath } from '../paths.ts'
+import { resolveMemoryFilePath } from '../paths.ts'
 import { readMemory } from '../read/index.ts'
 
 /** Patches an existing leaf; the expected fingerprint must match the current file. */
@@ -45,7 +45,7 @@ export async function updateMemory(
   const text = serializeMemoryFile(updated)
   const fingerprint = sha256(text)
   try {
-    await writeFileAtomic(memoryAbsolutePath(root, path), text)
+    await writeFileAtomic(resolveMemoryFilePath(root, path), text)
   } catch (error) {
     return buildFailureResult<MemoryLeaf>(MEMORY_CODE.WRITE_FAILED, messageOf(error))
   }

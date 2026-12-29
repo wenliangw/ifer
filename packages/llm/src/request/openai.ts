@@ -5,11 +5,11 @@ import type { LLMModelConfig } from '../types/index.ts'
 import type { LLMMessage } from '../types/index.ts'
 import type { LLMHttpRequest, LLMRequest } from '../types/index.ts'
 import type { ToolCall, ToolCallDraft } from '../types/index.ts'
-import { errorChunk, messageOf } from '../utils/index.ts'
+import { buildErrorChunk, messageOf } from '../utils/index.ts'
 import { recordOf } from '../utils/index.ts'
-import { assembledToolCalls } from '../tool-calls/index.ts'
+import { assembleToolCalls } from '../tool-calls/index.ts'
 
-function toolCallBody(call: ToolCall): Record<string, unknown> {
+function buildToolCallBody(call: ToolCall): Record<string, unknown> {
   return {
     id: call.id,
     type: 'function',
@@ -17,14 +17,14 @@ function toolCallBody(call: ToolCall): Record<string, unknown> {
   }
 }
 
-function messageBody(message: LLMMessage): Record<string, unknown> {
+function buildMessageBody(message: LLMMessage): Record<string, unknown> {
   if (message.role === 'assistant') {
     const body: Record<string, unknown> = { role: 'assistant' }
     if (message.content !== undefined) {
       body['content'] = message.content
     }
     if (message.toolCalls !== undefined && message.toolCalls.length > 0) {
-      body['tool_calls'] = message.toolCalls.map(toolCallBody)
+      body['tool_calls'] = message.toolCalls.map(buildToolCallBody)
     }
     return body
   }
@@ -40,7 +40,7 @@ function requestBodyOf(
 ): Record<string, unknown> {
   const body: Record<string, unknown> = {
     model: model.model,
-    messages: request.messages.map(messageBody),
+    messages: request.messages.map(buildMessageBody),
     stream: true,
   }
   if (request.tools !== undefined && request.tools.length > 0) {
@@ -152,18 +152,18 @@ export async function* openAIChunksOf(
     try {
       payload = JSON.parse(data)
     } catch (error) {
-      yield errorChunk(LLM_CODE.STREAM_INVALID, messageOf(error))
+      yield buildErrorChunk(LLM_CODE.STREAM_INVALID, messageOf(error))
       return
     }
     const chunk = recordOf(payload)
     if (chunk === undefined) {
-      yield errorChunk(LLM_CODE.STREAM_INVALID, 'SSE data is not an object')
+      yield buildErrorChunk(LLM_CODE.STREAM_INVALID, 'SSE data is not an object')
       return
     }
     const providerError = recordOf(chunk['error'])
     if (providerError !== undefined) {
       const providerMessage = providerError['message']
-      yield errorChunk(
+      yield buildErrorChunk(
         LLM_CODE.PROVIDER_ERROR,
         typeof providerMessage === 'string' ? providerMessage : undefined,
       )
@@ -203,9 +203,9 @@ export async function* openAIChunksOf(
     }
     collectToolCallDeltas(delta['tool_calls'], drafts)
   }
-  const toolCalls = assembledToolCalls(drafts)
+  const toolCalls = assembleToolCalls(drafts)
   if (toolCalls === undefined) {
-    yield errorChunk(LLM_CODE.STREAM_INVALID, 'tool call is missing an id or name')
+    yield buildErrorChunk(LLM_CODE.STREAM_INVALID, 'tool call is missing an id or name')
     return
   }
   for (const call of toolCalls) {

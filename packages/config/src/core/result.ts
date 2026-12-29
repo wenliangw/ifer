@@ -3,12 +3,12 @@ import type { ConfigCode } from '../types/index.ts'
 import type { ConfigResult } from '../types/index.ts'
 
 /** Success: the value with info-level log metadata. */
-export function success<T>(data: T): ConfigResult<T> {
+export function buildSuccessResult<T>(data: T): ConfigResult<T> {
   return { success: true, data, code: CONFIG_CODE.SUCCESS, logType: 'info' }
 }
 
 /** Failure: data is null; the log carries the stable code at error level, plus optional detail. */
-export function failure<T>(code: ConfigCode, reason?: string): ConfigResult<T> {
+export function buildFailureResult<T>(code: ConfigCode, reason?: string): ConfigResult<T> {
   if (reason === undefined) {
     return { success: false, data: null, code, logType: 'error' }
   }

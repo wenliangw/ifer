@@ -3,7 +3,7 @@ import { MEMORY_CODE } from '../../constants/index.ts'
 import type { MemoryLeaf, MemoryResult } from '../../types/index.ts'
 import { buildFailureResult, messageOf, buildSuccessResult } from '../../utils/index.ts'
 import { parseMemoryFile } from '../format.ts'
-import { memoryAbsolutePath, parseMemoryPath } from '../paths.ts'
+import { resolveMemoryFilePath, parseMemoryPath } from '../paths.ts'
 
 /** Reads and parses one leaf by its tree path. */
 export async function readMemory(root: string, path: string): Promise<MemoryResult<MemoryLeaf>> {
@@ -13,7 +13,7 @@ export async function readMemory(root: string, path: string): Promise<MemoryResu
   }
   let text: string
   try {
-    text = await readFile(memoryAbsolutePath(root, path), 'utf8')
+    text = await readFile(resolveMemoryFilePath(root, path), 'utf8')
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
       return buildFailureResult<MemoryLeaf>(MEMORY_CODE.NOT_FOUND, `memory ${path} was not found`)

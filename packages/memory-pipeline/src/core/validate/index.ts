@@ -16,31 +16,31 @@ import type {
 import { buildFailureResult, isRecord, messageOf, buildSuccessResult } from '../../utils/index.ts'
 import { parseJsonObject } from '../format.ts'
 
-function fail(reason: string): never {
+function throwValidationError(reason: string): never {
   throw new Error(reason)
 }
 
 function asString(value: unknown, field: string): string {
   if (typeof value !== 'string' || value.trim().length === 0) {
-    fail(`${field} must be a non-empty string`)
+    throwValidationError(`${field} must be a non-empty string`)
   }
   return value
 }
 
 function asStringArray(value: unknown, field: string): string[] {
   if (!Array.isArray(value) || value.some((item) => typeof item !== 'string' || item.trim().length === 0)) {
-    fail(`${field} must be an array of non-empty strings`)
+    throwValidationError(`${field} must be an array of non-empty strings`)
   }
   return [...value]
 }
 
 function asApplies(value: unknown): MemoryApplies {
   if (!isRecord(value)) {
-    fail('applies must be an object')
+    throwValidationError('applies must be an object')
   }
   for (const key of Object.keys(value)) {
     if (!['scenarios', 'nodes', 'tags', 'enforcement'].includes(key)) {
-      fail(`applies.${key} is not supported`)
+      throwValidationError(`applies.${key} is not supported`)
     }
   }
   const scenarios = value['scenarios'] === undefined ? undefined : asStringArray(value['scenarios'], 'applies.scenarios')
@@ -52,7 +52,7 @@ function asApplies(value: unknown): MemoryApplies {
       typeof value['enforcement'] !== 'string' ||
       !(MEMORY_ENFORCEMENTS as readonly string[]).includes(value['enforcement'])
     ) {
-      fail('applies.enforcement must be one of must, should, info')
+      throwValidationError('applies.enforcement must be one of must, should, info')
     }
     enforcement = value['enforcement'] as MemoryEnforcement
   }
@@ -66,11 +66,11 @@ function asApplies(value: unknown): MemoryApplies {
 
 function asFields(value: unknown): MemoryUpdateInput {
   if (!isRecord(value)) {
-    fail('fields must be an object')
+    throwValidationError('fields must be an object')
   }
   for (const key of Object.keys(value)) {
     if (!['when', 'applies', 'body', 'supersedes'].includes(key)) {
-      fail(`field ${key} is not supported`)
+      throwValidationError(`field ${key} is not supported`)
     }
   }
   const when = value['when'] === undefined ? undefined : asStringArray(value['when'], 'when')
@@ -88,7 +88,7 @@ function asFields(value: unknown): MemoryUpdateInput {
 function asWriteInput(value: unknown): MemoryWriteInput {
   const fields = asFields(value)
   if (fields.body === undefined) {
-    fail('body is required')
+    throwValidationError('body is required')
   }
   return { ...fields, body: fields.body }
 }
@@ -96,17 +96,17 @@ function asWriteInput(value: unknown): MemoryWriteInput {
 /** Parses the first model response into a draft. */
 export function parseDraft(text: string): MemoryPipelineResult<MemoryDraft> {
   try {
-    const raw = parseJsonObject(text)
-    const kindValue = asString(raw['kind'], 'kind')
+    const parsed = parseJsonObject(text)
+    const kindValue = asString(parsed['kind'], 'kind')
     if (!(MEMORY_KINDS as readonly string[]).includes(kindValue)) {
-      fail(`kind must be one of ${MEMORY_KINDS.join(', ')}`)
+      throwValidationError(`kind must be one of ${MEMORY_KINDS.join(', ')}`)
     }
     const kind = kindValue as MemoryKind
-    const area = raw['area'] === undefined ? [] : asStringArray(raw['area'], 'area')
-    const leaf = asString(raw['leaf'], 'leaf')
-    const when = raw['when'] === undefined ? [] : asStringArray(raw['when'], 'when')
-    const applies = raw['applies'] === undefined ? {} : asApplies(raw['applies'])
-    const body = asString(raw['body'], 'body')
+    const area = parsed['area'] === undefined ? [] : asStringArray(parsed['area'], 'area')
+    const leaf = asString(parsed['leaf'], 'leaf')
+    const when = parsed['when'] === undefined ? [] : asStringArray(parsed['when'], 'when')
+    const applies = parsed['applies'] === undefined ? {} : asApplies(parsed['applies'])
+    const body = asString(parsed['body'], 'body')
     return buildSuccessResult({ kind, area, leaf, when, applies, body })
   } catch (error) {
     return buildFailureResult(MEMORY_PIPELINE_CODE.INVALID_DRAFT, messageOf(error))
@@ -116,45 +116,45 @@ export function parseDraft(text: string): MemoryPipelineResult<MemoryDraft> {
 /** Parses the second model response into an operation plan. */
 export function parsePlan(text: string): MemoryPipelineResult<MemoryPlan> {
   try {
-    const raw = parseJsonObject(text)
-    const action = asString(raw['action'], 'action')
-    const reason = typeof raw['reason'] === 'string' ? raw['reason'] : ''
+    const parsed = parseJsonObject(text)
+    const action = asString(parsed['action'], 'action')
+    const reason = typeof parsed['reason'] === 'string' ? parsed['reason'] : ''
     if (action === 'skip') {
       return buildSuccessResult({ action: 'skip', reason })
     }
-    const path = asString(raw['path'], 'path')
+    const path = asString(parsed['path'], 'path')
     if (action === 'write') {
-      return buildSuccessResult({ action: 'write', reason, path, input: asWriteInput(raw['input']) })
+      return buildSuccessResult({ action: 'write', reason, path, input: asWriteInput(parsed['input']) })
     }
     if (action === 'update') {
-      const expectedFingerprint = asString(raw['expectedFingerprint'], 'expectedFingerprint')
+      const expectedFingerprint = asString(parsed['expectedFingerprint'], 'expectedFingerprint')
       return buildSuccessResult({
         action: 'update',
         reason,
         path,
-        patch: asFields(raw['patch']),
+        patch: asFields(parsed['patch']),
         expectedFingerprint,
       })
     }
     if (action === 'split') {
-      const expectedFingerprint = asString(raw['expectedFingerprint'], 'expectedFingerprint')
-      if (!Array.isArray(raw['children'])) {
-        fail('children must be an array')
+      const expectedFingerprint = asString(parsed['expectedFingerprint'], 'expectedFingerprint')
+      if (!Array.isArray(parsed['children'])) {
+        throwValidationError('children must be an array')
       }
       const children: MemorySplitChild[] = []
-      for (const child of raw['children']) {
+      for (const child of parsed['children']) {
         if (!isRecord(child)) {
-          fail('each child must be an object')
+          throwValidationError('each child must be an object')
         }
         const slug = asString(child['slug'], 'child.slug')
         children.push({ slug, input: asWriteInput(child['input']) })
       }
       if (children.length < 2) {
-        fail('split requires at least two children')
+        throwValidationError('split requires at least two children')
       }
       return buildSuccessResult({ action: 'split', reason, path, children, expectedFingerprint })
     }
-    fail(`unknown action: ${action}`)
+    throwValidationError(`unknown action: ${action}`)
   } catch (error) {
     return buildFailureResult(MEMORY_PIPELINE_CODE.INVALID_PLAN, messageOf(error))
   }

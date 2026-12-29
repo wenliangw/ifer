@@ -2,9 +2,9 @@ import { MEMORY_CODE } from '../../constants/index.ts'
 import type { MemoryLeaf, MemoryResult, MemorySearchOptions } from '../../types/index.ts'
 import { buildFailureResult, buildSuccessResult } from '../../utils/index.ts'
 import { listMemory } from '../list/index.ts'
-import { memoryScopePrefix } from '../scope.ts'
+import { resolveMemoryScopePrefix } from '../scope.ts'
 
-function descriptionOf(path: string): string {
+function describeMemoryPath(path: string): string {
   return path.split('/').slice(3).join(' ').replace(/\.md$/, '')
 }
 
@@ -18,7 +18,7 @@ export async function searchMemory(
   if (trimmed.length === 0) {
     return buildFailureResult<readonly MemoryLeaf[]>(MEMORY_CODE.INVALID_INPUT, 'query must be non-empty')
   }
-  const prefix = memoryScopePrefix(options.scenario, options.prefix)
+  const prefix = resolveMemoryScopePrefix(options.scenario, options.prefix)
   if (prefix === undefined) {
     return buildFailureResult<readonly MemoryLeaf[]>(
       MEMORY_CODE.INVALID_INPUT,
@@ -48,7 +48,7 @@ export async function searchMemory(
       if (options.statuses !== undefined && !options.statuses.includes(leaf.status)) {
         return false
       }
-      const texts = [descriptionOf(leaf.path), leaf.body, ...leaf.when]
+      const texts = [describeMemoryPath(leaf.path), leaf.body, ...leaf.when]
       return texts.some((text) => {
         const candidate = options.caseSensitive === true ? text : text.toLowerCase()
         return candidate.includes(needle)

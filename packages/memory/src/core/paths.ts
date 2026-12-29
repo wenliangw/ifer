@@ -106,11 +106,11 @@ export function parseMemoryListingPath(path?: string): readonly string[] | undef
 }
 
 /** Absolute file path of one leaf under the memory root. */
-export function memoryAbsolutePath(root: string, relativePath: string): string {
+export function resolveMemoryFilePath(root: string, relativePath: string): string {
   return join(root, ...relativePath.split('/'))
 }
 
-async function walk(directory: string, segments: readonly string[], files: string[]): Promise<void> {
+async function walkDirectory(directory: string, segments: readonly string[], files: string[]): Promise<void> {
   let entries
   try {
     entries = await readdir(directory, { withFileTypes: true })
@@ -126,7 +126,7 @@ async function walk(directory: string, segments: readonly string[], files: strin
     }
     const next = [...segments, entry.name]
     if (entry.isDirectory()) {
-      await walk(join(directory, entry.name), next, files)
+      await walkDirectory(join(directory, entry.name), next, files)
       continue
     }
     if (entry.isFile() && entry.name.endsWith(MEMORY_RECORD_EXTENSION)) {
@@ -141,6 +141,6 @@ export async function scanMemoryFiles(
   segments: readonly string[] = [MEMORY_SCENARIOS_DIRECTORY],
 ): Promise<string[]> {
   const files: string[] = []
-  await walk(join(root, ...segments), [...segments], files)
+  await walkDirectory(join(root, ...segments), [...segments], files)
   return files.sort()
 }

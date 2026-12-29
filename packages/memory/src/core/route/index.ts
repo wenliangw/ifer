@@ -2,9 +2,9 @@ import { MEMORY_CODE, MEMORY_ENFORCEMENTS } from '../../constants/index.ts'
 import type { MemoryLeaf, MemoryResult, MemoryRouteInput } from '../../types/index.ts'
 import { buildFailureResult, buildSuccessResult } from '../../utils/index.ts'
 import { listMemory } from '../list/index.ts'
-import { memoryScopePrefix } from '../scope.ts'
+import { resolveMemoryScopePrefix } from '../scope.ts'
 
-function routable(leaf: MemoryLeaf): boolean {
+function isRoutableLeaf(leaf: MemoryLeaf): boolean {
   return (
     (leaf.applies.scenarios?.length ?? 0) > 0 ||
     (leaf.applies.nodes?.length ?? 0) > 0 ||
@@ -57,7 +57,7 @@ export async function routeMemory(
       'node.tags must be an array of strings',
     )
   }
-  const prefix = memoryScopePrefix(input.scenario, input.prefix)
+  const prefix = resolveMemoryScopePrefix(input.scenario, input.prefix)
   if (prefix === undefined) {
     return buildFailureResult<readonly MemoryLeaf[]>(
       MEMORY_CODE.INVALID_INPUT,
@@ -74,7 +74,7 @@ export async function routeMemory(
       (leaf) =>
         leaf.status === 'active' &&
         !leaf.archive &&
-        routable(leaf) &&
+        isRoutableLeaf(leaf) &&
         matchesScenario(leaf, input.scenario) &&
         matchesNode(leaf, input.node.kind, tags),
     )

@@ -10,10 +10,10 @@ import { buildFailureResult } from '../../utils/index.ts'
 import { applyPlan } from '../apply/index.ts'
 import { loadLocalTree } from '../context/index.ts'
 import { completeModel } from '../model/index.ts'
-import { buildDraftMessages, buildPlanMessages, ruleContent } from '../prompt/index.ts'
+import { buildDraftMessages, buildPlanMessages, findRuleContent } from '../prompt/index.ts'
 import { parseDraft, parsePlan } from '../validate/index.ts'
 
-function hasSource(source: MemorySource): boolean {
+function hasTraceableSource(source: MemorySource): boolean {
   return [source.thread, source.node, source.evidence].some(
     (value) => typeof value === 'string' && value.trim().length > 0,
   )
@@ -30,7 +30,7 @@ export async function processCandidate(
   if (typeof input.candidate !== 'string' || input.candidate.trim().length === 0) {
     return buildFailureResult(MEMORY_PIPELINE_CODE.INVALID_INPUT, 'candidate must be a non-empty string')
   }
-  if (!hasSource(input.source)) {
+  if (!hasTraceableSource(input.source)) {
     return buildFailureResult(MEMORY_PIPELINE_CODE.INVALID_INPUT, 'source must provide a traceable anchor')
   }
   const skillName = options.skillName ?? DEFAULT_MEMORY_SKILL_NAME
@@ -42,9 +42,9 @@ export async function processCandidate(
     )
   }
   const skill = skillResult.data
-  const writing = ruleContent(skill, 'writing')
-  const evolution = ruleContent(skill, 'evolution')
-  const examples = ruleContent(skill, 'examples')
+  const writing = findRuleContent(skill, 'writing')
+  const evolution = findRuleContent(skill, 'evolution')
+  const examples = findRuleContent(skill, 'examples')
   if (writing === undefined || evolution === undefined || examples === undefined) {
     return buildFailureResult(
       MEMORY_PIPELINE_CODE.SKILL_FAILED,

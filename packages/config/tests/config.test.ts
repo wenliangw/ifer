@@ -14,11 +14,11 @@ function workspace(text = ''): string {
   return file
 }
 
-function success<T>(data: T) {
+function buildSuccessResult<T>(data: T) {
   return { success: true, data, code: CONFIG_CODE.SUCCESS, logType: 'info' }
 }
 
-function failure(code: string) {
+function buildFailureResult(code: string) {
   return { success: false, data: null, code, logType: 'error' }
 }
 
@@ -27,55 +27,55 @@ describe('get', () => {
     const file = workspace(['llm:', '  model: deepseek-chat', '  timeoutMs: 30000'].join('\n'))
     const config = createConfig({ file })
     expect(config.get<Record<string, unknown>>('llm')).toEqual(
-      success({ model: 'deepseek-chat', timeoutMs: 30000 }),
+      buildSuccessResult({ model: 'deepseek-chat', timeoutMs: 30000 }),
     )
   })
 
   test('reads a deeply nested leaf', () => {
     const file = workspace(['llm:', '  model: deepseek-chat'].join('\n'))
     const config = createConfig({ file })
-    expect(config.get<string>('llm.model')).toEqual(success('deepseek-chat'))
+    expect(config.get<string>('llm.model')).toEqual(buildSuccessResult('deepseek-chat'))
   })
 
   test('empty key or empty segment returns CONFIG_INVALID_PATH', () => {
     const file = workspace(['a:', '  b: 1'].join('\n'))
     const config = createConfig({ file })
-    expect(config.get('')).toEqual(failure(CONFIG_CODE.INVALID_PATH))
-    expect(config.get('a..b')).toEqual(failure(CONFIG_CODE.INVALID_PATH))
-    expect(config.get('a.')).toEqual(failure(CONFIG_CODE.INVALID_PATH))
+    expect(config.get('')).toEqual(buildFailureResult(CONFIG_CODE.INVALID_PATH))
+    expect(config.get('a..b')).toEqual(buildFailureResult(CONFIG_CODE.INVALID_PATH))
+    expect(config.get('a.')).toEqual(buildFailureResult(CONFIG_CODE.INVALID_PATH))
   })
 
   test('missing key returns CONFIG_NOT_FOUND', () => {
     const file = workspace(['llm:', '  model: x'].join('\n'))
     const config = createConfig({ file })
-    expect(config.get('llm.nope')).toEqual(failure(CONFIG_CODE.NOT_FOUND))
+    expect(config.get('llm.nope')).toEqual(buildFailureResult(CONFIG_CODE.NOT_FOUND))
   })
 
   test('non-mapping intermediate returns CONFIG_NOT_A_MAPPING', () => {
     const file = workspace(['llm: 3'].join('\n'))
     const config = createConfig({ file })
-    expect(config.get('llm.model')).toEqual(failure(CONFIG_CODE.NOT_A_MAPPING))
+    expect(config.get('llm.model')).toEqual(buildFailureResult(CONFIG_CODE.NOT_A_MAPPING))
   })
 
   test('missing file is an empty mapping, so a key is still NOT_FOUND', () => {
     const config = createConfig({ file: join(workspace(), 'nope.yaml') })
-    expect(config.get('llm')).toEqual(failure(CONFIG_CODE.NOT_FOUND))
+    expect(config.get('llm')).toEqual(buildFailureResult(CONFIG_CODE.NOT_FOUND))
   })
 
   test('broken YAML returns CONFIG_PARSE_FAILED', () => {
     const config = createConfig({ file: workspace('llm: [oops\n') })
-    expect(config.get('llm')).toMatchObject(failure(CONFIG_CODE.PARSE_FAILED))
+    expect(config.get('llm')).toMatchObject(buildFailureResult(CONFIG_CODE.PARSE_FAILED))
   })
 
   test('top-level array returns CONFIG_TOP_LEVEL_NOT_MAPPING', () => {
     const config = createConfig({ file: workspace('- a\n- b\n') })
-    expect(config.get('a')).toMatchObject(failure(CONFIG_CODE.TOP_LEVEL_NOT_MAPPING))
+    expect(config.get('a')).toMatchObject(buildFailureResult(CONFIG_CODE.TOP_LEVEL_NOT_MAPPING))
   })
 
   test('an array is not a mapping: an index path returns CONFIG_NOT_A_MAPPING', () => {
     const file = workspace(['tools:', '  - name: fs', '  - name: bash'].join('\n'))
     const config = createConfig({ file })
-    expect(config.get('tools.1.name')).toEqual(failure(CONFIG_CODE.NOT_A_MAPPING))
+    expect(config.get('tools.1.name')).toEqual(buildFailureResult(CONFIG_CODE.NOT_A_MAPPING))
   })
 })
 
@@ -83,7 +83,7 @@ describe('write', () => {
   test('writing a new key creates the file', () => {
     const file = workspace()
     const config = createConfig({ file })
-    expect(config.write('llm.model', 'deepseek-chat')).toEqual(success('deepseek-chat'))
+    expect(config.write('llm.model', 'deepseek-chat')).toEqual(buildSuccessResult('deepseek-chat'))
     expect(readFileSync(file, 'utf8')).toContain('model: deepseek-chat')
   })
 
@@ -91,7 +91,7 @@ describe('write', () => {
     const file = workspace()
     const config = createConfig({ file })
     config.write('llm.timeoutMs', 5000)
-    expect(config.get<number>('llm.timeoutMs')).toEqual(success(5000))
+    expect(config.get<number>('llm.timeoutMs')).toEqual(buildSuccessResult(5000))
   })
 
   test('preserves comments and key order', () => {
@@ -115,7 +115,7 @@ describe('write', () => {
     const file = workspace('llm: [oops\n')
     const before = readFileSync(file, 'utf8')
     const config = createConfig({ file })
-    expect(config.write('llm.model', 'x')).toMatchObject(failure(CONFIG_CODE.PARSE_FAILED))
+    expect(config.write('llm.model', 'x')).toMatchObject(buildFailureResult(CONFIG_CODE.PARSE_FAILED))
     expect(readFileSync(file, 'utf8')).toBe(before)
   })
 
@@ -123,7 +123,7 @@ describe('write', () => {
     const file = workspace(['llm: 3'].join('\n'))
     const before = readFileSync(file, 'utf8')
     const config = createConfig({ file })
-    expect(config.write('llm.model', 'x')).toEqual(failure(CONFIG_CODE.NOT_A_MAPPING))
+    expect(config.write('llm.model', 'x')).toEqual(buildFailureResult(CONFIG_CODE.NOT_A_MAPPING))
     expect(readFileSync(file, 'utf8')).toBe(before)
   })
 
@@ -131,8 +131,8 @@ describe('write', () => {
     const file = workspace(['a:', '  b: 1'].join('\n'))
     const before = readFileSync(file, 'utf8')
     const config = createConfig({ file })
-    expect(config.write('', 'x')).toEqual(failure(CONFIG_CODE.INVALID_PATH))
-    expect(config.write('a..b', 'x')).toEqual(failure(CONFIG_CODE.INVALID_PATH))
+    expect(config.write('', 'x')).toEqual(buildFailureResult(CONFIG_CODE.INVALID_PATH))
+    expect(config.write('a..b', 'x')).toEqual(buildFailureResult(CONFIG_CODE.INVALID_PATH))
     expect(readFileSync(file, 'utf8')).toBe(before)
   })
 
@@ -140,7 +140,7 @@ describe('write', () => {
     const file = workspace(['a: 1'].join('\n'))
     const before = readFileSync(file, 'utf8')
     const config = createConfig({ file })
-    expect(config.write('a', undefined)).toEqual(failure(CONFIG_CODE.INVALID_VALUE))
+    expect(config.write('a', undefined)).toEqual(buildFailureResult(CONFIG_CODE.INVALID_VALUE))
     expect(readFileSync(file, 'utf8')).toBe(before)
   })
 

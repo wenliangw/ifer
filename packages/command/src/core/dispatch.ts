@@ -4,7 +4,7 @@ import { readTextFile, writeTextFile } from './file/index.ts'
 import type { CommandExecuteOptions, CommandResult } from '../types/index.ts'
 import { buildInternalFailureResult, messageOf, recordOf, buildToolFailureResult } from '../utils/index.ts'
 
-function requiredString(args: Record<string, unknown>, key: string): string | undefined {
+function readRequiredString(args: Record<string, unknown>, key: string): string | undefined {
   const value = args[key]
   if (typeof value !== 'string' || value === '') {
     return undefined
@@ -35,14 +35,14 @@ async function dispatch(
     return buildToolFailureResult(COMMAND_CODE.INVALID_ARGUMENTS, 'arguments must be a JSON object')
   }
   if (name === 'read_file') {
-    const path = requiredString(args, 'path')
+    const path = readRequiredString(args, 'path')
     if (path === undefined) {
       return buildToolFailureResult(COMMAND_CODE.INVALID_ARGUMENTS, 'path must be a non-empty string')
     }
     return readTextFile(root, path)
   }
   if (name === 'write_file') {
-    const path = requiredString(args, 'path')
+    const path = readRequiredString(args, 'path')
     if (path === undefined) {
       return buildToolFailureResult(COMMAND_CODE.INVALID_ARGUMENTS, 'path must be a non-empty string')
     }
@@ -52,7 +52,7 @@ async function dispatch(
     }
     return writeTextFile(root, path, content)
   }
-  const command = requiredString(args, 'command')
+  const command = readRequiredString(args, 'command')
   if (command === undefined) {
     return buildToolFailureResult(COMMAND_CODE.INVALID_ARGUMENTS, 'command must be a non-empty string')
   }

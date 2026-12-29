@@ -1,7 +1,7 @@
 import { CONFIG_CODE } from '../../constants/index.ts'
 import { readConfig } from '../../file/index.ts'
 import { getPath, segmentsOf } from '../../lookup/index.ts'
-import { failure, reasonFrom, success } from '../result.ts'
+import { buildFailureResult, buildSuccessResult, reasonFrom } from '../result.ts'
 import type { ConfigResult } from '../../types/index.ts'
 import type { CoreContext } from '../../types/index.ts'
 
@@ -15,15 +15,15 @@ import type { CoreContext } from '../../types/index.ts'
  */
 export function readValue<T>(context: CoreContext, key: string): ConfigResult<T> {
   if (segmentsOf(key) === undefined) {
-    return failure<T>(CONFIG_CODE.INVALID_PATH)
+    return buildFailureResult<T>(CONFIG_CODE.INVALID_PATH)
   }
   const read = readConfig(context.file)
   if (!read.ok) {
-    return failure<T>(read.reason, reasonFrom(read.detail))
+    return buildFailureResult<T>(read.reason, reasonFrom(read.detail))
   }
   const found = getPath(read.data, key)
   if (!found.ok) {
-    return failure<T>(found.reason)
+    return buildFailureResult<T>(found.reason)
   }
-  return success(found.value as T)
+  return buildSuccessResult(found.value as T)
 }

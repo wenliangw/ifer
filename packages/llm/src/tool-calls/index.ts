@@ -4,7 +4,7 @@ import type { ToolCall, ToolCallDraft } from '../types/index.ts'
  * Converts collected tool call drafts to final calls in index order. Returns undefined when
  * a call is missing its provider id or function name.
  */
-export function assembledToolCalls(
+export function assembleToolCalls(
   drafts: Map<number, ToolCallDraft>,
 ): ToolCall[] | undefined {
   const calls: ToolCall[] = []

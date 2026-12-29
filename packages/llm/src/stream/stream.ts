@@ -6,11 +6,11 @@ import type { LLMChunk } from '../types/index.ts'
 import type { LLMCode } from '../types/index.ts'
 import type { LLMHttpRequest, LLMRequest, LLMStreamOptions } from '../types/index.ts'
 import { claudeChunksOf, claudeRequestOf } from '../request/index.ts'
-import { errorChunk, messageOf } from '../utils/index.ts'
+import { buildErrorChunk, messageOf } from '../utils/index.ts'
 import { openAIChunksOf, openAIRequestOf } from '../request/index.ts'
 import { readSse } from './sse.ts'
 
-function interruptedCode(
+function codeForInterruption(
   external: AbortSignal | undefined,
   timedOut: boolean,
 ): LLMCode | undefined {
@@ -23,14 +23,14 @@ function interruptedCode(
   return undefined
 }
 
-function interruptedReason(code: LLMCode, timeoutMs: number): string {
+function reasonForInterruption(code: LLMCode, timeoutMs: number): string {
   if (code === LLM_CODE.TIMEOUT) {
     return `request timed out after ${timeoutMs}ms`
   }
   return 'request was aborted'
 }
 
-function bodyReason(text: string): string {
+function summarizeErrorBody(text: string): string {
   const trimmed = text.trim()
   if (trimmed.length <= ERROR_BODY_LIMIT) {
     return trimmed
@@ -49,12 +49,12 @@ export async function* streamChat(
 ): AsyncGenerator<LLMChunk, void, void> {
   const resolution = readModelCatalog(config)
   if (!resolution.ok) {
-    yield errorChunk(LLM_CODE.INVALID_CONFIG, resolution.reason)
+    yield buildErrorChunk(LLM_CODE.INVALID_CONFIG, resolution.reason)
     return
   }
   const model = resolution.models.get(resolution.activeId)
   if (model === undefined) {
-    yield errorChunk(LLM_CODE.INVALID_CONFIG, `llm.models.${resolution.activeId} is missing`)
+    yield buildErrorChunk(LLM_CODE.INVALID_CONFIG, `llm.models.${resolution.activeId} is missing`)
     return
   }
   const protocol = model.protocol ?? 'openai'
@@ -65,7 +65,7 @@ export async function* streamChat(
         ? claudeRequestOf(model, request)
         : openAIRequestOf(model, request)
   } catch (error) {
-    yield errorChunk(LLM_CODE.INVALID_REQUEST, messageOf(error))
+    yield buildErrorChunk(LLM_CODE.INVALID_REQUEST, messageOf(error))
     return
   }
 
@@ -97,12 +97,12 @@ export async function* streamChat(
         signal: controller.signal,
       })
     } catch (error) {
-      const interrupted = interruptedCode(external, timedOut)
+      const interrupted = codeForInterruption(external, timedOut)
       if (interrupted !== undefined) {
-        yield errorChunk(interrupted, interruptedReason(interrupted, timeoutMs))
+        yield buildErrorChunk(interrupted, reasonForInterruption(interrupted, timeoutMs))
         return
       }
-      yield errorChunk(LLM_CODE.REQUEST_FAILED, messageOf(error))
+      yield buildErrorChunk(LLM_CODE.REQUEST_FAILED, messageOf(error))
       return
     }
     if (!response.ok) {
@@ -112,14 +112,14 @@ export async function* streamChat(
       } catch {
         detail = ''
       }
-      const summarized = bodyReason(detail)
+      const summarized = summarizeErrorBody(detail)
       const reason =
         summarized === '' ? `HTTP ${response.status}` : `HTTP ${response.status}: ${summarized}`
-      yield errorChunk(LLM_CODE.HTTP_ERROR, reason)
+      yield buildErrorChunk(LLM_CODE.HTTP_ERROR, reason)
       return
     }
     if (response.body === null) {
-      yield errorChunk(LLM_CODE.STREAM_INVALID, 'response has no body')
+      yield buildErrorChunk(LLM_CODE.STREAM_INVALID, 'response has no body')
       return
     }
     const chunks =
@@ -131,12 +131,12 @@ export async function* streamChat(
         yield chunk
       }
     } catch (error) {
-      const interrupted = interruptedCode(external, timedOut)
+      const interrupted = codeForInterruption(external, timedOut)
       if (interrupted !== undefined) {
-        yield errorChunk(interrupted, interruptedReason(interrupted, timeoutMs))
+        yield buildErrorChunk(interrupted, reasonForInterruption(interrupted, timeoutMs))
         return
       }
-      yield errorChunk(LLM_CODE.REQUEST_FAILED, messageOf(error))
+      yield buildErrorChunk(LLM_CODE.REQUEST_FAILED, messageOf(error))
       return
     }
   } finally {

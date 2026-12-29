@@ -9,7 +9,7 @@ import { isMapping } from '../lookup/index.ts'
 import type { ConfigCode } from '../types/index.ts'
 import type { FileRead, WriteOutcome } from '../types/index.ts'
 
-export function defaultConfigFile(home: string = homedir()): string {
+export function resolveDefaultConfigFile(home: string = homedir()): string {
   return join(home, CONFIG_DIR_NAME, CONFIG_FILE_NAME)
 }
 
@@ -23,7 +23,7 @@ export function readConfig(file: string): FileRead {
     try {
       text = readFileSync(file, 'utf8')
     } catch (failure) {
-      return failureOf(CONFIG_CODE.FILE_UNREADABLE, file, (failure as Error).message)
+      return buildFileFailure(CONFIG_CODE.FILE_UNREADABLE, file, (failure as Error).message)
     }
   }
 
@@ -34,7 +34,7 @@ export function readConfig(file: string): FileRead {
   const document = parseDocument(text)
   const firstError = document.errors[0]
   if (firstError) {
-    return failureOf(CONFIG_CODE.PARSE_FAILED, file, firstError.message)
+    return buildFileFailure(CONFIG_CODE.PARSE_FAILED, file, firstError.message)
   }
 
   const parsed = document.toJS() as unknown
@@ -42,7 +42,7 @@ export function readConfig(file: string): FileRead {
     return { ok: true, text, data: {} }
   }
   if (!isMapping(parsed)) {
-    return failureOf(CONFIG_CODE.TOP_LEVEL_NOT_MAPPING, file, 'top level is not a mapping')
+    return buildFileFailure(CONFIG_CODE.TOP_LEVEL_NOT_MAPPING, file, 'top level is not a mapping')
   }
 
   return { ok: true, text, data: parsed }
@@ -61,7 +61,7 @@ export function writeConfig(file: string, path: readonly string[], value: unknow
     return { ok: false, reason: read.reason, detail: read.detail }
   }
 
-  const blocked = nonMappingAncestor(read.data, path)
+  const blocked = findNonMappingAncestor(read.data, path)
   if (blocked !== undefined) {
     return { ok: false, reason: CONFIG_CODE.NOT_A_MAPPING, detail: { file, path: blocked } }
   }
@@ -78,7 +78,7 @@ export function writeConfig(file: string, path: readonly string[], value: unknow
   try {
     writeAtomically(file, next)
   } catch (failure) {
-    return failureOf(CONFIG_CODE.WRITE_FAILED, file, (failure as Error).message)
+    return buildFileFailure(CONFIG_CODE.WRITE_FAILED, file, (failure as Error).message)
   }
 
   return { ok: true, changed: true }
@@ -89,7 +89,7 @@ export function writeConfig(file: string, path: readonly string[], value: unknow
  * under it. YAML `setIn` throws in that case; reporting it as a code keeps `write` a plain
  * result.
  */
-function nonMappingAncestor(data: Record<string, unknown>, path: readonly string[]): string | undefined {
+function findNonMappingAncestor(data: Record<string, unknown>, path: readonly string[]): string | undefined {
   let cursor: unknown = data
   for (let index = 0; index < path.length - 1; index += 1) {
     const segment = path[index]
@@ -123,7 +123,7 @@ function writeAtomically(file: string, text: string): void {
   }
 }
 
-function failureOf(
+function buildFileFailure(
   reason: ConfigCode,
   file: string,
   detail: string,

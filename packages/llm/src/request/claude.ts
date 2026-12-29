@@ -5,9 +5,9 @@ import type { LLMModelConfig } from '../types/index.ts'
 import type { LLMMessage } from '../types/index.ts'
 import type { LLMHttpRequest, LLMRequest } from '../types/index.ts'
 import type { ToolCallDraft } from '../types/index.ts'
-import { errorChunk, messageOf } from '../utils/index.ts'
+import { buildErrorChunk, messageOf } from '../utils/index.ts'
 import { recordOf } from '../utils/index.ts'
-import { assembledToolCalls } from '../tool-calls/index.ts'
+import { assembleToolCalls } from '../tool-calls/index.ts'
 
 function claudeEndpointOf(baseUrl: string): string {
   const root = baseUrl.replace(/\/+$/, '')
@@ -17,7 +17,7 @@ function claudeEndpointOf(baseUrl: string): string {
   return `${root}${CLAUDE_VERSION_PREFIX}${CLAUDE_MESSAGES_PATH}`
 }
 
-function claudeToolInput(argumentsText: string): Readonly<Record<string, unknown>> {
+function parseClaudeToolInput(argumentsText: string): Readonly<Record<string, unknown>> {
   if (argumentsText === '') {
     return {}
   }
@@ -61,7 +61,7 @@ function claudeMessagesOf(messages: readonly LLMMessage[]): {
             type: 'tool_use',
             id: call.id,
             name: call.name,
-            input: claudeToolInput(call.arguments),
+            input: parseClaudeToolInput(call.arguments),
           })
         }
       }
@@ -160,19 +160,19 @@ export async function* claudeChunksOf(
     try {
       payload = JSON.parse(data)
     } catch (error) {
-      yield errorChunk(LLM_CODE.STREAM_INVALID, messageOf(error))
+      yield buildErrorChunk(LLM_CODE.STREAM_INVALID, messageOf(error))
       return
     }
     const event = recordOf(payload)
     if (event === undefined) {
-      yield errorChunk(LLM_CODE.STREAM_INVALID, 'SSE data is not an object')
+      yield buildErrorChunk(LLM_CODE.STREAM_INVALID, 'SSE data is not an object')
       return
     }
     const type = event['type']
     if (type === 'error') {
       const errorPayload = recordOf(event['error'])
       const providerMessage = errorPayload?.['message']
-      yield errorChunk(
+      yield buildErrorChunk(
         LLM_CODE.PROVIDER_ERROR,
         typeof providerMessage === 'string' ? providerMessage : undefined,
       )
@@ -282,9 +282,9 @@ export async function* claudeChunksOf(
       break
     }
   }
-  const toolCalls = assembledToolCalls(drafts)
+  const toolCalls = assembleToolCalls(drafts)
   if (toolCalls === undefined) {
-    yield errorChunk(LLM_CODE.STREAM_INVALID, 'tool call is missing an id or name')
+    yield buildErrorChunk(LLM_CODE.STREAM_INVALID, 'tool call is missing an id or name')
     return
   }
   for (const call of toolCalls) {

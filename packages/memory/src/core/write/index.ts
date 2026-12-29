@@ -4,7 +4,7 @@ import type { MemoryLeaf, MemoryResult, MemoryWriteInput } from '../../types/ind
 import { buildFailureResult, messageOf, sha256, buildSuccessResult } from '../../utils/index.ts'
 import { writeFileAtomic } from '../atomic.ts'
 import { serializeMemoryFile } from '../format.ts'
-import { memoryAbsolutePath, parseMemoryPath } from '../paths.ts'
+import { resolveMemoryFilePath, parseMemoryPath } from '../paths.ts'
 
 /** Creates a new leaf at `path`; missing parent folders are created. */
 export async function writeMemory(
@@ -16,7 +16,7 @@ export async function writeMemory(
   if (pathInfo === undefined) {
     return buildFailureResult<MemoryLeaf>(MEMORY_CODE.INVALID_PATH, `invalid memory path: ${path}`)
   }
-  const file = memoryAbsolutePath(root, path)
+  const file = resolveMemoryFilePath(root, path)
   try {
     await stat(file)
     return buildFailureResult<MemoryLeaf>(

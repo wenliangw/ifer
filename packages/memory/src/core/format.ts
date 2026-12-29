@@ -19,13 +19,13 @@ import type {
 } from '../types/index.ts'
 import { isRecord, messageOf, sha256 } from '../utils/index.ts'
 
-function fail(message: string): never {
+function throwValidationError(message: string): never {
   throw new Error(message)
 }
 
 function asString(value: unknown, field: string): string {
   if (typeof value !== 'string' || value.length === 0) {
-    fail(`${field} must be a non-empty string`)
+    throwValidationError(`${field} must be a non-empty string`)
   }
   return value
 }
@@ -39,21 +39,21 @@ function asOptionalString(value: unknown, field: string): string | undefined {
 
 function asEnum<T extends string>(value: unknown, values: readonly T[], field: string): T {
   if (typeof value !== 'string' || !values.includes(value as T)) {
-    fail(`${field} must be one of ${values.join(', ')}`)
+    throwValidationError(`${field} must be one of ${values.join(', ')}`)
   }
   return value as T
 }
 
 function asBoolean(value: unknown, field: string): boolean {
   if (typeof value !== 'boolean') {
-    fail(`${field} must be a boolean`)
+    throwValidationError(`${field} must be a boolean`)
   }
   return value
 }
 
 function asInteger(value: unknown, field: string): number {
   if (typeof value !== 'number' || !Number.isInteger(value) || value < 1) {
-    fail(`${field} must be an integer >= 1`)
+    throwValidationError(`${field} must be an integer >= 1`)
   }
   return value
 }
@@ -63,7 +63,7 @@ function asOptionalStringArray(value: unknown, field: string): string[] | undefi
     return undefined
   }
   if (!Array.isArray(value) || value.some((item) => typeof item !== 'string')) {
-    fail(`${field} must be an array of strings`)
+    throwValidationError(`${field} must be an array of strings`)
   }
   return [...value]
 }
@@ -73,11 +73,11 @@ function asApplies(value: unknown): MemoryApplies {
     return {}
   }
   if (!isRecord(value)) {
-    fail('applies must be a mapping')
+    throwValidationError('applies must be a mapping')
   }
   for (const key of Object.keys(value)) {
     if (!MEMORY_APPLIES_KEYS.has(key)) {
-      fail(`applies.${key} is not supported`)
+      throwValidationError(`applies.${key} is not supported`)
     }
   }
   const scenarios = asOptionalStringArray(value['scenarios'], 'applies.scenarios')
@@ -97,7 +97,7 @@ function asApplies(value: unknown): MemoryApplies {
 
 function asSource(value: unknown): MemorySource {
   if (!isRecord(value)) {
-    fail('source must be a mapping')
+    throwValidationError('source must be a mapping')
   }
   const thread = asOptionalString(value['thread'], 'source.thread')
   const node = asOptionalString(value['node'], 'source.node')
@@ -109,9 +109,9 @@ function asSource(value: unknown): MemorySource {
   }
 }
 
-function collectExtra(raw: Record<string, unknown>): Record<string, unknown> | undefined {
+function collectExtraFields(frontmatter: Record<string, unknown>): Record<string, unknown> | undefined {
   const extra: Record<string, unknown> = {}
-  for (const [key, value] of Object.entries(raw)) {
+  for (const [key, value] of Object.entries(frontmatter)) {
     if (!MEMORY_FRONTMATTER_KEYS.has(key) && !MEMORY_PATH_DERIVED_KEYS.has(key)) {
       extra[key] = value
     }
@@ -121,32 +121,32 @@ function collectExtra(raw: Record<string, unknown>): Record<string, unknown> | u
 
 function buildMemoryLeaf(
   pathInfo: MemoryPathInfo,
-  raw: unknown,
+  frontmatter: unknown,
   body: string,
   fingerprint: string,
 ): MemoryLeaf {
-  if (!isRecord(raw)) {
-    fail('frontmatter must be a mapping')
+  if (!isRecord(frontmatter)) {
+    throwValidationError('frontmatter must be a mapping')
   }
   for (const key of MEMORY_PATH_DERIVED_KEYS) {
-    if (key in raw) {
-      fail(`${key} is derived from the path and must not be in frontmatter`)
+    if (key in frontmatter) {
+      throwValidationError(`${key} is derived from the path and must not be in frontmatter`)
     }
   }
-  const when = asOptionalStringArray(raw['when'], 'when') ?? []
-  const applies = asApplies(raw['applies'])
+  const when = asOptionalStringArray(frontmatter['when'], 'when') ?? []
+  const applies = asApplies(frontmatter['applies'])
   const status: MemoryStatus =
-    raw['status'] === undefined ? 'active' : asEnum(raw['status'], MEMORY_STATUSES, 'status')
-  const archive = raw['archive'] === undefined ? false : asBoolean(raw['archive'], 'archive')
+    frontmatter['status'] === undefined ? 'active' : asEnum(frontmatter['status'], MEMORY_STATUSES, 'status')
+  const archive = frontmatter['archive'] === undefined ? false : asBoolean(frontmatter['archive'], 'archive')
   const author: MemoryAuthor =
-    raw['author'] === undefined ? 'user' : asEnum(raw['author'], MEMORY_AUTHORS, 'author')
-  const created = asString(raw['created'], 'created')
-  const updated = asString(raw['updated'], 'updated')
-  const revision = raw['revision'] === undefined ? 1 : asInteger(raw['revision'], 'revision')
-  const supersedes = asOptionalString(raw['supersedes'], 'supersedes')
+    frontmatter['author'] === undefined ? 'user' : asEnum(frontmatter['author'], MEMORY_AUTHORS, 'author')
+  const created = asString(frontmatter['created'], 'created')
+  const updated = asString(frontmatter['updated'], 'updated')
+  const revision = frontmatter['revision'] === undefined ? 1 : asInteger(frontmatter['revision'], 'revision')
+  const supersedes = asOptionalString(frontmatter['supersedes'], 'supersedes')
   const source =
-    raw['source'] === undefined || raw['source'] === null ? undefined : asSource(raw['source'])
-  const extra = collectExtra(raw)
+    frontmatter['source'] === undefined || frontmatter['source'] === null ? undefined : asSource(frontmatter['source'])
+  const extra = collectExtraFields(frontmatter)
   return {
     path: pathInfo.path,
     scenario: pathInfo.scenario,

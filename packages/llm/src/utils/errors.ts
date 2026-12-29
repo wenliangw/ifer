@@ -2,7 +2,7 @@ import type { LLMErrorChunk } from '../types/index.ts'
 import type { LLMCode } from '../types/index.ts'
 
 /** Builds a terminal error chunk with stable metadata. */
-export function errorChunk(code: LLMCode, reason?: string): LLMErrorChunk {
+export function buildErrorChunk(code: LLMCode, reason?: string): LLMErrorChunk {
   if (reason === undefined) {
     return { type: 'error', code, logType: 'error' }
   }

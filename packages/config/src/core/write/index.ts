@@ -1,7 +1,7 @@
 import { CONFIG_CODE } from '../../constants/index.ts'
 import { writeConfig } from '../../file/index.ts'
 import { segmentsOf } from '../../lookup/index.ts'
-import { failure, reasonFrom, success } from '../result.ts'
+import { buildFailureResult, buildSuccessResult, reasonFrom } from '../result.ts'
 import type { ConfigResult } from '../../types/index.ts'
 import type { CoreContext } from '../../types/index.ts'
 
@@ -22,14 +22,14 @@ export function writeValue<T>(
 ): ConfigResult<T> {
   const path = segmentsOf(key)
   if (path === undefined) {
-    return failure<T>(CONFIG_CODE.INVALID_PATH)
+    return buildFailureResult<T>(CONFIG_CODE.INVALID_PATH)
   }
   if (value === undefined) {
-    return failure<T>(CONFIG_CODE.INVALID_VALUE)
+    return buildFailureResult<T>(CONFIG_CODE.INVALID_VALUE)
   }
   const outcome = writeConfig(context.file, path, value)
   if (!outcome.ok) {
-    return failure<T>(outcome.reason, reasonFrom(outcome.detail))
+    return buildFailureResult<T>(outcome.reason, reasonFrom(outcome.detail))
   }
-  return success(value)
+  return buildSuccessResult(value)
 }

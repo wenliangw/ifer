@@ -9,10 +9,10 @@ import type {
 import { buildFailureResult, messageOf, sha256, buildSuccessResult } from '../../utils/index.ts'
 import { writeFileAtomic } from '../atomic.ts'
 import { serializeMemoryFile } from '../format.ts'
-import { memoryAbsolutePath, parseMemoryPath } from '../paths.ts'
+import { resolveMemoryFilePath, parseMemoryPath } from '../paths.ts'
 import { readMemory } from '../read/index.ts'
 
-function childProblem(children: readonly MemorySplitChild[]): string | undefined {
+function findChildProblem(children: readonly MemorySplitChild[]): string | undefined {
   if (children.length < 2) {
     return 'split requires at least two children'
   }
@@ -47,12 +47,12 @@ export async function splitMemory(
       `invalid memory path: ${path}`,
     )
   }
-  const problem = childProblem(children)
+  const problem = findChildProblem(children)
   if (problem !== undefined) {
     return buildFailureResult<readonly MemoryLeaf[]>(MEMORY_CODE.INVALID_INPUT, problem)
   }
   const folderRelative = pathInfo.path.slice(0, -MEMORY_RECORD_EXTENSION.length)
-  const folderAbsolute = memoryAbsolutePath(root, folderRelative)
+  const folderAbsolute = resolveMemoryFilePath(root, folderRelative)
   try {
     await stat(folderAbsolute)
     return buildFailureResult<readonly MemoryLeaf[]>(
@@ -115,14 +115,14 @@ export async function splitMemory(
   }
   try {
     for (const write of writes) {
-      await writeFileAtomic(memoryAbsolutePath(root, write.leaf.path), write.text)
+      await writeFileAtomic(resolveMemoryFilePath(root, write.leaf.path), write.text)
     }
   } catch (error) {
     await removeFolder(folderAbsolute)
     return buildFailureResult<readonly MemoryLeaf[]>(MEMORY_CODE.WRITE_FAILED, messageOf(error))
   }
   try {
-    await rm(memoryAbsolutePath(root, path))
+    await rm(resolveMemoryFilePath(root, path))
   } catch (error) {
     await removeFolder(folderAbsolute)
     return buildFailureResult<readonly MemoryLeaf[]>(MEMORY_CODE.WRITE_FAILED, messageOf(error))
