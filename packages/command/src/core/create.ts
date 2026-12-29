@@ -1,5 +1,5 @@
 import { COMMAND_DEFINITIONS } from '../constants/definitions.ts'
-import { canonicalRoot } from '../file/path.ts'
+import { canonicalRoot } from './file/path.ts'
 import type { Command, CommandOptions } from '../types/command.ts'
 import { executeCommand } from './dispatch.ts'
 

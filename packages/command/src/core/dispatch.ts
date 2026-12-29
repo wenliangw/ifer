@@ -1,6 +1,6 @@
-import { runBash } from '../bash/bash.ts'
+import { runBash } from './bash/bash.ts'
 import { COMMAND_CODE } from '../constants/codes.ts'
-import { readTextFile, writeTextFile } from '../file/file.ts'
+import { readTextFile, writeTextFile } from './file/file.ts'
 import type { CommandExecuteOptions } from '../types/command.ts'
 import type { CommandResult } from '../types/result.ts'
 import { messageOf } from '../utils/errors.ts'

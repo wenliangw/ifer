@@ -1,11 +1,11 @@
 import { spawn } from 'node:child_process'
-import { BASH_EXECUTABLE, BASH_TIMEOUT_MS } from '../constants/bash.ts'
-import { COMMAND_CODE } from '../constants/codes.ts'
-import type { CommandExecuteOptions } from '../types/command.ts'
-import type { CommandCode } from '../types/codes.ts'
-import type { CommandResult } from '../types/result.ts'
-import { messageOf } from '../utils/errors.ts'
-import { successResult, toolFailure } from '../utils/result.ts'
+import { BASH_EXECUTABLE, BASH_TIMEOUT_MS } from '../../constants/bash.ts'
+import { COMMAND_CODE } from '../../constants/codes.ts'
+import type { CommandExecuteOptions } from '../../types/command.ts'
+import type { CommandCode } from '../../types/codes.ts'
+import type { CommandResult } from '../../types/result.ts'
+import { messageOf } from '../../utils/errors.ts'
+import { successResult, toolFailure } from '../../utils/result.ts'
 
 /** Runs the `bash` command and returns the raw exit code, stdout and stderr. */
 export function runBash(
