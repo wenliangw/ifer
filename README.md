@@ -221,6 +221,8 @@ skill list with `name`, `description`, `source` and `editable`; `read(name)` ret
 `SKILL.md` plus its rule files. Built-in skills ship in the package and are marked
 `editable: false`; user-supplied skills can be added as another source later.
 
+Built-in skill and rule assets are written in English; the project's design docs remain in Chinese.
+
 ```ts
 import { createSkills } from '@ifer-ai/skills'
 

@@ -1,68 +1,68 @@
 # Evolution rules
 
-## 1. 树布局
+## 1. Tree layout
 
-记忆区树只有一种结构：
+The memory tree has exactly one structure:
 
 ```text
 scenarios/<scenario>/<kind>/[.../<area-folder>]/<leaf>.md
 ```
 
-- `scenario`、`kind`、每个 area folder、leaf 文件名都必须是 slug；`kind` 必须是六个 kind 之一。
-- 一条 leaf 的路径就是它的身份。没有 project、features、records 层，也没有 id/title 字段。
-- **leaf 是记忆记录**：一个最小高内聚记忆区的聚合；可以包含多条紧密相关的事实，但不是“一条事实一个 md”。
-- **folder 是纯 scope 容器**：没有摘要、正文、index 或自己的记录。文件（夹）名称就是描述。
-- 一个 leaf 只有一个 kind、一组 `applies`、一个清晰的语义主题。属于不同 kind 的内容必须落在不同的 kind 分支。
-- 同一路径下不能同时存在 `foo.md` 和 `foo/`：`foo.md` 演化时就是变成 `foo/`，而不是两者并存。
-- `split` 时旧 leaf 文件不保留、不归档；旧路径失效，新 child 路径替代它。
-- 没有 per-fact id、没有 folder 摘要、没有 pending 状态。
+- `scenario`, `kind`, every area folder, and the leaf file name must be slugs; `kind` must be one of the six kinds.
+- A leaf's path is its identity. There is no project, features, or records layer, and there are no id or title fields.
+- **A leaf is a memory record**: an aggregate of one minimal, cohesive memory area. It may contain multiple closely related facts, but it is not “one fact per Markdown file”.
+- **A folder is a pure scope container**: no summary, body, index, or record of its own. Its name is its description.
+- One leaf has one kind, one `applies` group, and one clear semantic topic. Content of different kinds must live in different kind branches.
+- The same path cannot contain both `foo.md` and `foo/`: when `foo.md` evolves, it becomes `foo/`, not both.
+- On `split`, the old leaf file is neither kept nor archived; the old path becomes invalid and new child paths replace it.
+- There is no per-fact id, folder summary, or pending state.
 
-## 2. 本地定位
+## 2. Local lookup
 
-只检查目标 area 附近的树：
+Inspect only the tree near the target area:
 
-- 目标 leaf 存在：读取它，并保留读取时的 `fingerprint`；
-- 目标路径是 folder：不往 folder 写记录，只处理合适的 child leaf；child 不存在就新建；
-- 目标 leaf/folder 都不存在：在选定路径新建 leaf，父文件夹由写入操作创建；
-- 不调用全库 `list`/搜索，不浏览无关 scenario、kind 或 branch；pipeline 只给本地内容时，只使用这些内容；
-- 如果目标 leaf 与 folder 同名冲突，停止并报给 pipeline，不要自行合并/删除。
+- Target leaf exists: read it and keep the `fingerprint` from that read.
+- Target path is a folder: do not write a record into the folder; only handle a suitable child leaf, or create one if it does not exist.
+- Neither target leaf nor folder exists: create a new leaf at the chosen path; parent folders are created by the write operation.
+- Do not call whole-tree `list`/search and do not browse unrelated scenarios, kinds, or branches; when the pipeline supplies only local content, use only that content.
+- If a target leaf and folder collide on the same stem, stop and report to the pipeline; do not merge or delete them yourself.
 
-## 3. 关系决策
+## 3. Relation decisions
 
-| 情况 | 动作 |
+| Situation | Action |
 |---|---|
-| 候选不过价值门槛 | `skip` |
-| 目标 leaf 不存在，且目标路径不是 folder | `write` 新 leaf |
-| 目标路径是 folder，child leaf 不存在 | 在 folder 下 `write` 新 child leaf |
-| 已有 leaf，候选是同一语义区的补充/修正/新边界 | `update` 该 leaf |
-| 已有 leaf，候选属于它的独立子区，或该 leaf 已经跨多个子区 | 把该 leaf `split` 成 folder + child leaves |
-| 已有 leaf，候选只是同一条内容的重复 | `skip`；只有确有新证据/边界/条件才 `update` |
-| 候选是独立的新主题，并不属于这个 leaf | 不要拆这个 leaf；为它选一个新路径 |
-| 候选需要不同 kind | 在对应 kind 分支新建/处理，不要混合进当前 leaf |
-| 候选与 leaf 内容冲突且无法判定真伪 | `skip`，或向 pipeline 报不确定 |
+| Candidate fails the worthiness gate | `skip` |
+| Target leaf does not exist, and the target path is not a folder | `write` a new leaf |
+| Target path is a folder and the child leaf does not exist | `write` a new child leaf under the folder |
+| A leaf exists; candidate supplements, corrects, or adds a boundary to the same semantic area | `update` that leaf |
+| A leaf exists; candidate belongs to an independent sub-area, or the leaf already spans multiple sub-areas | `split` that leaf into a folder plus child leaves |
+| A leaf exists; candidate only duplicates existing content | `skip`; use `update` only for genuinely new evidence, boundaries, or conditions |
+| Candidate is an independent new topic that does not belong to this leaf | Do not split this leaf; choose a new path for the candidate |
+| Candidate requires a different kind | Create/process it in the corresponding kind branch; do not mix it into the current leaf |
+| Candidate conflicts with leaf content and truth cannot be decided | `skip`, or report uncertainty to the pipeline |
 
-同一语义区已经存在 leaf 时，不新开 `foo-2.md`、`foo-new.md` 或重复 leaf；走 `update` 或在必要时 `split`。
+When a leaf already exists for the same semantic area, do not create `foo-2.md`, `foo-new.md`, or a duplicate leaf; use `update`, or `split` when needed.
 
-## 4. 什么时候需要 split
+## 4. When to split
 
-**触发条件**（满足其一，并且需要至少两个独立子区）：
+**Triggers** (one must hold, and at least two independent sub-areas must be needed):
 
-- 当前 leaf 已经包含两个以上无法用一个 slug/主题概括的独立子区；
-- 新候选引入一个独立子区，而当前 leaf 作为整体已经不能保持高内聚；
-- 不同内容需要不同的 `applies` / `enforcement` 组合，无法放在同一 leaf 中；
-- leaf 正文跨多个独立判断，超过参考线（约 300 汉字 / 一屏）后复查仍无法保持一个语义区；
-- 后续候选继续落在某个 child，child 自身又出现子区（递归 split）。
+- the current leaf already contains two or more independent sub-areas that one slug/topic cannot describe;
+- a new candidate introduces an independent sub-area, and the current leaf as a whole can no longer remain cohesive;
+- different content needs different `applies` / `enforcement` combinations that cannot share one leaf;
+- the leaf body spans multiple independent judgments and, even after exceeding the reference line (about 300 words / one screen), still cannot remain one semantic area;
+- later candidates keep landing in a child, and the child itself develops sub-areas (recursive split).
 
-**不是 split 理由**：
+**Not reasons to split**:
 
-- 只是多了同一条规则的例子、证据、条件或边界；
-- 只是正文变长了，但仍能用同一个主题/路径概括；
-- 只产生了一个子区（merge/update 即可，不要为了变文件夹而拆）；
-- 候选与当前 leaf 无关（应选其他路径，而不是拆它）。
+- there are merely more examples, evidence, conditions, or boundaries for the same rule;
+- the body merely got longer but can still be described by the same topic/path;
+- only one sub-area emerged (update is enough; do not create a folder just to have one);
+- the candidate is unrelated to the current leaf (choose another path instead of splitting it).
 
-## 5. split 操作
+## 5. Split operation
 
-原 leaf：`.../<stem>.md`。split 后：
+Original leaf: `.../<stem>.md`. After split:
 
 ```text
 .../<stem>/
@@ -71,48 +71,48 @@ scenarios/<scenario>/<kind>/[.../<area-folder>]/<leaf>.md
   ...
 ```
 
-- 至少两个 child；child slug 合法且唯一；
-- 目标 folder 必须不存在；旧 leaf 必须有 fingerprint 保护；
-- 组合旧 leaf 的内容与本轮候选，分配进 child leaves；**不要丢失实质内容**、不要重复堆放；
-- 每个 child 都必须是一个高内聚 leaf，拥有自己的 slug、正文、kind 和 `applies`；
-- 省略的元数据继承 parent：`when`、`applies`、`status`、`archive`、`author`、`created`、`source`、`supersedes`、`extra`；本轮候选可覆盖；`updated` 为 split 时间，`revision` 从 1 开始；
-- 不生成 folder 摘要、index 文件或旧 leaf 归档；
-- 旧 leaf 文件被移除，不保留为 retired/history 文件；
-- 旧路径不再有效；新 child 路径替代旧路径。任何指向旧路径的引用必须更新；
-- 失败时不要留下半拆分的 folder；pipeline 负责回滚/拒绝；
-- child 以后可以再次 split，规则相同。
+- At least two children; child slugs must be valid and unique.
+- The target folder must not exist; the old leaf must be protected by its fingerprint.
+- Combine the old leaf's content with this candidate and distribute it across child leaves; **do not lose substantive content** and do not pile up duplicates.
+- Every child must be a cohesive leaf with its own slug, body, kind, and `applies`.
+- Omitted metadata is inherited from the parent: `when`, `applies`, `status`, `archive`, `author`, `created`, `source`, `supersedes`, `extra`; this candidate may override them; `updated` is the split time and `revision` starts at 1.
+- Do not generate a folder summary, index file, or archive of the old leaf.
+- The old leaf file is removed; do not retain it as a retired/history file.
+- The old path is no longer valid; new child paths replace it. Any references to the old path must be updated.
+- Do not leave a half-split folder on failure; the pipeline is responsible for rolling back or rejecting it.
+- A child may be split again later under the same rules.
 
-## 6. update 与 write
+## 6. Update and write
 
-- `write`：只用于路径不存在的新 leaf；不要覆盖已有文件，不要写入重复内容；
-- `update`：只 patch 目标 leaf。合并/提炼新内容，替换过时判断；不要简单追加原始文本；
-- update 必须带读取时的 `expectedFingerprint`；
-- 不要通过 update 更改路径、kind、scenario；路径/kind 的改变属于树演化，不在 update 中做；
-- 如果 update 会让一个 leaf 混合多个 kind、多个子区或冲突的 applies，改为 split 或拆候选。
+- `write`: only for a new leaf whose path does not exist; do not overwrite existing files, and do not write duplicate content.
+- `update`: patch only the target leaf. Merge and distil new content, replacing outdated judgments; do not simply append raw text.
+- `update` must carry the `expectedFingerprint` from the read.
+- Do not change path, kind, or scenario through update; path/kind changes are tree evolution, not update.
+- If an update would make one leaf mix multiple kinds, multiple sub-areas, or conflicting `applies`, split it or split the candidate instead.
 
-## 7. 用户编辑与冲突
+## 7. User edits and conflicts
 
-- 用户手动编辑是权威；`expectedFingerprint` 不匹配时不得覆盖；
-- 冲突时让 pipeline 重新读取最新内容并重新评估；不要盲目重试同一操作；
-- 新证据与旧内容矛盾时：
-  - 已确认新事实/新结论：更新相关 leaf，移除过时内容；
-  - 是一次有代价的错误/教训：走 `correction` 分支，不要混进事实 leaf；
-  - 无法确认：`skip` 并保留在任务上下文；
-- 不要同时留下互相矛盾的多个 leaf 版本。
+- Manual user edits are authoritative; never overwrite when `expectedFingerprint` does not match.
+- On conflict, have the pipeline re-read the latest content and re-evaluate; do not blindly retry the same operation.
+- When new evidence contradicts old content:
+  - confirmed new fact or conclusion: update the relevant leaf and remove outdated content;
+  - a costly mistake or lesson: use the `correction` branch; do not mix it into a fact leaf;
+  - cannot confirm: `skip` and leave it in task context;
+- Do not leave multiple contradictory leaf versions at the same time.
 
-## 8. 命名
+## 8. Naming
 
-- 文件（夹）名即描述；使用小写 kebab-case slug（`a-z0-9` 与 `-`）；
-- 名称描述一个语义区，不描述实现细节、日期、版本、任务编号或来源 id；
-- 避免 `new`、`old`、`tmp`、`misc`、`stuff`、`-2`、`-3` 这类名字；
-- folder 名沿用原 leaf 的 stem；child 名称是其更窄的子区；
-- 同级不要有重复 slug；同一语义区只能有一个 leaf；
-- 不使用标题字段；不要用中文/空格/点号作路径名。
+- File and folder names are descriptions; use lowercase kebab-case slugs (`a-z0-9` and `-`).
+- The name describes a semantic area, not implementation details, dates, versions, task numbers, or source ids.
+- Avoid names such as `new`, `old`, `tmp`, `misc`, `stuff`, `-2`, or `-3`.
+- A folder keeps the original leaf stem; child names are narrower sub-areas.
+- Do not duplicate slugs among siblings; one semantic area has only one leaf.
+- Do not use a title field; do not use non-ASCII characters, spaces, or dots in path names.
 
-## 9. 路径更新
+## 9. Path updates
 
-“生长”就是重构：旧 leaf 变成 folder，child 路径是新的地址，旧路径失效。记忆中没有稳定 leaf id，也不保留旧 leaf 文件，因此：
+“Growth” is a refactor: the old leaf becomes a folder, child paths are the new addresses, and the old path becomes invalid. Memory has no stable leaf id and does not retain the old leaf file, so:
 
-- 写入完成后，所有指向旧路径的引用都必须更新到对应的新 child 路径；
-- 当前 memory schema 还没有其他 memory-to-memory 路径引用，但 pipeline/上层必须把 split 返回的旧路径 → 子路径映射交给引用更新层；
-- 不要用 `supersedes` 或 `retired` 状态替代“旧 leaf 不保留”的规则。
+- after the write completes, every reference to the old path must be updated to the corresponding new child path;
+- the current memory schema has no other memory-to-memory path references yet, but the pipeline or caller must pass the split's old-path → child-path mapping to the reference-update layer;
+- do not use `supersedes` or a `retired` status as a substitute for the rule that the old leaf is not retained.

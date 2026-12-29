@@ -36,7 +36,7 @@ describe('skills', () => {
       'rules/writing.md',
     ])
     expect(skill.rules[0]?.content).toContain('# Evolution rules')
-    expect(skill.rules[1]?.content).toContain('# 示例与反例')
+    expect(skill.rules[1]?.content).toContain('# Examples and anti-patterns')
     expect(skill.rules[2]?.content).toContain('# Writing rules')
   })
 

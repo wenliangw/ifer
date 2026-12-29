@@ -1,124 +1,124 @@
 # Writing rules
 
-这些规则适用于进入 memory pipeline 的候选，不自动扫描会话日志。候选可以来自 `record` 节点或用户明确要求；无论来源，都要先过价值门槛。
+These rules apply to candidates entering the memory pipeline. They do not automatically scan session logs. Candidates may come from a `record` node or an explicit user request; regardless of source, they must pass the worthiness gate first.
 
-## 1. 价值门槛：三条同时成立
+## 1. Worthiness gate: all three must hold
 
-| # | 判据 | 必须能回答 | 反例 |
+| # | Criterion | Must be able to answer | Counterexample |
 |---|---|---|---|
-| 1 | **有确定的读取路径** | 下次会在哪个 scenario/kind/area 被读到？ | “以后可能有用”、无法落到记忆区树 |
-| 2 | **换一个任务还成立** | 它描述的是可复用的事实/规则/取舍，而不是这次的特殊情况吗？ | “这次先不写测试”、本次临时状态 |
-| 3 | **不写下来就得重新摸一遍** | 以后会重复踩坑/重复推理吗？ | 一次性的过程、随手记录、常识 |
+| 1 | **Has a definite read path** | Where will it be read next: which scenario/kind/area? | “Might be useful someday”, or cannot land in the memory tree |
+| 2 | **Still holds for another task** | Does it describe a reusable fact, rule, or trade-off rather than a special case of this task? | “Skip tests this time”, transient state of this task |
+| 3 | **Expensive to rediscover** | Will someone fall into the same trap or re-derive it? | One-off process, casual note, common sense |
 
-三条是**与**，不是或。缺一条就 `skip`，留在任务上下文，不要写进长期记忆。
+All three are **AND**, not OR. If one fails, `skip`; leave it in task context, not long-term memory.
 
-不写：原始日志与工具输出、执行过程流水账、待办/承诺/计划、未经验证的猜测、已有内容的重复、只在本次任务成立的临时决定。拿不准是否值得记，就不记。
+Do not write: raw logs or tool output, execution narration, to-dos/commitments/plans, unverified guesses, duplicates of existing content, or temporary decisions that only hold for this task. If you are unsure whether it is worth remembering, do not remember it.
 
-可以记错，之后更正；但不能滥记。默认动作是 `skip`，只有确实有长期价值才落盘。
+Mistakes are allowed and can be corrected later; over-recording is not. The default action is `skip`; persist only what has genuine long-term value.
 
-## 2. 选 kind：按顺序问，命中即停
+## 2. Choose a kind: ask in order; stop at the first hit
 
-| kind | 它回答的问题 | 典型内容 |
+| kind | What it answers | Typical content |
 |---|---|---|
-| `convention` | 这里的规矩是什么？（约束行为，不解释原因） | “提交前必须跑检查” |
-| `decision` | 为什么这么定？要推翻它需要知道原因吗？ | “选 C 而不是 A/B：A/B 都会阻塞” |
-| `wiki` | 东西是什么、怎么组织、有什么约束？（事实） | 项目事实、需求事实、文档事实 |
-| `correction` | 我想错了，而且付出了什么代价？ | “共享类型的误解导致…，以后…” |
-| `taste` | 用户认可过的做法是什么？ | 从产物中确认的偏好/风格 |
-| `tool` | 判断被省掉的那一步是什么？（输入输出说得清、会重复） | 可复用的工具知识/流程知识 |
+| `convention` | What are the rules here? (Constrains behavior without explaining why) | “Run the checks before committing” |
+| `decision` | Why was this chosen? Would reversing it require knowing why? | “Chose C over A/B: both A and B block” |
+| `wiki` | What is it, how is it organized, and what constraints apply? (Facts) | Project facts, requirement facts, documentation facts |
+| `correction` | What did I get wrong, and what did it cost? | “Misunderstanding shared types caused…; next time…” |
+| `taste` | What approach has the user approved? | Preferences or style confirmed by an artifact |
+| `tool` | What judgment step is being skipped? (Clear input/output and repeatable) | Reusable tool or process knowledge |
 
-选择顺序：
+Selection order:
 
 ```text
-Q1 是规矩（约束行为）？ → convention
-Q2 推翻它需要先知道为什么？ → decision
-Q3 是事实/结构/约束？ → wiki
-Q4 是付出代价的错误与更正？ → correction
-Q5 是用户认可过、来自产物的偏好？ → taste
-Q6 是重复的、被省掉的判断步骤？ → tool
-都不像 → skip
+Q1 Is it a rule (constraining behavior)? → convention
+Q2 Does reversing it require knowing why? → decision
+Q3 Is it a fact, structure, or constraint? → wiki
+Q4 Is it a costly mistake and correction? → correction
+Q5 Is it a user-approved preference from an artifact? → taste
+Q6 Is it a repeatable judgment step? → tool
+None of the above → skip
 ```
 
-- `wiki` 只表示**事实**，不表示整个记忆系统；决策、品味、纠错、工具、规范仍各自独立。
-- `convention` 与 `decision` 的分界：要推翻它是否需要先知道原因？需要 → `decision`；不需要，它就是规定 → `convention`。
-- 写不出原因时不要编造 `decision`；它可能只是 `convention` 或 `wiki`。
-- 一个 leaf 只能有一个 kind。候选混合了多个 kind 时，拆成多个独立候选/leaf，不要混写。
+- `wiki` means **facts only**, not the whole memory system; decisions, tastes, corrections, tools, and conventions remain separate.
+- Boundary between `convention` and `decision`: does reversing it require knowing the reason? Yes → `decision`; no, it is just a rule → `convention`.
+- Do not invent a reason to justify `decision`; it may simply be `convention` or `wiki`.
+- One leaf has exactly one kind. If a candidate mixes kinds, split it into independent candidates/leaves; do not mix them.
 
-## 3. 语义提炼
+## 3. Semantic distillation
 
-### 3.1 `when`：写情形，不写摘要
+### 3.1 `when`: write situations, not summaries
 
-`when` 回答“什么处境下这条该被想起来”，不是复述正文。优先写三类：
+`when` answers “under what circumstances should this be recalled?”, not a restatement of the body. Prefer three kinds of entries:
 
-1. **情形**：什么工作/判断下需要它；
-2. **迹象**：能观察到、可触发的信号；
-3. **边界**：什么时候**不**适用。
+1. **Situation**: what work or judgment needs it;
+2. **Sign**: an observable, triggering signal;
+3. **Boundary**: when it does **not** apply.
 
-示例：
+Example:
 
 ```yaml
 when:
-  - 在决定是否复用现成的框架或包时
-  - 当发现自己在比较两个现成库时
-  - 不适用于单文件脚本，那里不值得建仓库
+  - when deciding whether to reuse an existing framework or package
+  - when you notice yourself comparing two existing libraries
+  - not applicable to single-file scripts, where creating a repository is not worth it
 ```
 
-- 不要只写内容摘要。
-- 写不出 `when` 可以留空；但这样的 leaf 是档案，不应被路由。不要编一个看起来合理的情形。
-- 泛化时要同时把边界写清楚；只把内容写抽象会导致无限膨胀。
+- Do not write only a content summary.
+- An empty `when` is allowed, but such a leaf is an archive and should not be routed. Do not invent a plausible-sounding situation.
+- When generalizing, write the boundary at the same time; making the content merely abstract will let it expand indefinitely.
 
-### 3.2 `applies`：从 `when` 抽出来的索引
+### 3.2 `applies`: an index derived from `when`
 
-`applies` 是给检索/路由用的，不是另一套叙述。只填能从 `when` 推导出的值：
+`applies` is for retrieval and routing, not a second narrative. Fill only values derivable from `when`:
 
-- `scenarios`：可留空，路径的 scenario 已经限定范围；如果填写，必须包含/符合当前路径的 scenario，不能跨到别的场景。
-- `nodes`：只使用路线图已有的节点 kind 词表，不要发明词。
-- `tags`：名词短语，如组件、缓存、发布、类型。
-- `enforcement`：`must` 只用于真正必须遵守的约束；`should` 是强建议；`info` 是参考。不要为了填满而填。
+- `scenarios`: may be empty; the path's scenario already scopes the leaf. If present, it must include/match the current path's scenario and must not cross to another scenario.
+- `nodes`: use only the roadmap's existing node-kind vocabulary; do not invent terms.
+- `tags`: noun phrases such as components, caching, release, types.
+- `enforcement`: use `must` only for genuinely mandatory constraints, `should` for strong recommendations, and `info` for reference. Do not fill fields just to make it look complete.
 
-`applies` 可以整个为空（档案型），但不要为了“看起来完整”随便填。`applies` 与 `when` 冲突时，先改 `when` 或重新提炼。
+`applies` may be entirely empty (archive-style), but do not fill it arbitrarily. If `applies` conflicts with `when`, fix `when` first or re-distil.
 
-### 3.3 `body`：写判断，不写过程
+### 3.3 `body`: write judgments, not process
 
-正文写：
+Write:
 
-- 当前结论/事实本身；
-- 理由、前提、条件、边界、例外；
-- 足以复核的证据线索。
+- the current conclusion or fact itself;
+- reasons, premises, conditions, boundaries, and exceptions;
+- evidence clues sufficient to verify it.
 
-不要写：
+Do not write:
 
-- “我先试了 A，然后试了 B，最后……”这类过程；
-- 原始日志、对话全文、大段引用、工具输出；
-- 本次任务的临时状态、待办、承诺。
+- “First I tried A, then B, then…” process narration;
+- raw logs, full conversations, long quotations, tool output;
+- transient state, to-dos, or commitments for this task.
 
-正文是判断，不是流水账。一个 leaf 只承载一个高内聚语义区；如果正文需要展开多个独立子区，回到 `rules/evolution.md` 重新判断是否 split。
+The body is a judgment, not a changelog. One leaf carries one cohesive semantic area. If the body needs to expand into multiple independent sub-areas, go back to `rules/evolution.md` and decide whether to split.
 
-**参考线**：单 leaf 正文建议不超过约 300 个汉字 / 一屏。超过不是自动失败，而是信号：先检查是否其实包含多个子区、是否该 split；确实仍是一个高内聚区时可以保留。
+**Reference line**: keep a single leaf's body to roughly one screen (about 300 words). Exceeding it is not an automatic failure; check whether it contains multiple sub-areas or should be split. If it is genuinely still one cohesive area, keep it.
 
-### 3.4 `source`：必须可追溯
+### 3.4 `source`: must be traceable
 
-`source` 不可为空。使用：
+`source` must not be empty. Use:
 
-- `thread`：来源会话；
-- `node`：来源节点；
-- `evidence`：证据位置/条目（例如任务上下文条目 id、文件、引用）。
+- `thread`: the originating session;
+- `node`: the originating node;
+- `evidence`: where the evidence lives (for example a task-context entry id, file, or citation).
 
-至少给出可追溯的锚点；能填的都填。没有 `source` 的候选不要写进长期记忆。
+Provide at least a traceable anchor; fill in everything you can. Do not write a candidate without `source` into long-term memory.
 
-### 3.5 其余字段
+### 3.5 Other fields
 
-- `status`：新写入的 leaf 用 `active`；不要使用 `pending`、不要设置“等待批准”。
-- `archive`：默认 `false`。
-- `author`：agent 写入用 `agent`；来自用户明确要求且由用户写入时才用 `user`。
-- `created`、`updated`、`revision`、`fingerprint`：由 memory store 填写；不要在计划里编造。
-- `supersedes`：只在确实需要记录“取代哪条旧记录”时使用；不要用它做 split 的旧叶归档（旧 leaf 不保留）。
-- 不要写 `id`、`title`、`scope`、`scenario`、`project`、`kind` 等路径派生字段到 frontmatter。
-- 不要用 `extra` 存放临时信息。
+- `status`: new leaves use `active`; do not use `pending`, and do not set “waiting for approval”.
+- `archive`: default `false`.
+- `author`: use `agent` for agent writes; use `user` only when the user explicitly requested it and the write is authored by the user.
+- `created`, `updated`, `revision`, `fingerprint`: filled by the memory store; do not invent them in a plan.
+- `supersedes`: use only when genuinely recording which older record is replaced; never use it to archive a leaf during split (the old leaf is removed).
+- Do not write path-derived fields (`id`, `title`, `scope`, `scenario`, `project`, `kind`) into frontmatter.
+- Do not use `extra` for temporary information.
 
-## 4. 更少即可
+## 4. Less is enough
 
-- `skip` 是正常结果，不是失败；
-- 有冲突先说明冲突，不要为了“有记忆可写”而硬选一边；
-- 用户明确说“记住”也只进入候选流程，仍要找到可读路径、提炼语义、检查重复；
-- 记忆可以错，但必须可更正；错记、滥记、重复记比少记更糟。
+- `skip` is a normal result, not a failure;
+- if there is a conflict, state the conflict rather than picking a side just to have something to write;
+- an explicit user request to “remember this” still enters the candidate flow: find a readable path, distil it, and check for duplicates;
+- memory can be wrong, but it must be correctable; misrecording, over-recording, and duplicating are worse than writing less.
