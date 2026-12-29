@@ -4,9 +4,9 @@ import type { LLMModelConfig } from '../types/config.ts'
 import type { LLMMessage } from '../types/message.ts'
 import type { LLMHttpRequest, LLMRequest } from '../types/request.ts'
 import type { ToolCallDraft } from '../types/tool.ts'
-import { errorChunk, messageOf } from './errors.ts'
-import { recordOf } from './guards.ts'
-import { assembledToolCalls } from './tool-calls.ts'
+import { errorChunk, messageOf } from '../errors/errors.ts'
+import { recordOf } from '../json/json.ts'
+import { assembledToolCalls } from '../tool-calls/tool-calls.ts'
 
 function claudeEndpointOf(baseUrl: string): string {
   const root = baseUrl.replace(/\/+$/, '')

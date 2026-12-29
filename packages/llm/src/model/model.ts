@@ -1,4 +1,4 @@
-import { recordOf } from './guards.ts'
+import { recordOf } from '../json/json.ts'
 import type { LLMConfig, LLMModelConfig, LLMProtocol, ModelResolution } from '../types/config.ts'
 
 function isNonEmptyString(value: unknown): value is string {

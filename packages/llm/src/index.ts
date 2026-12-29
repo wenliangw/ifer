@@ -6,7 +6,7 @@
  */
 
 export { LLM_CODE } from './codes/codes.ts'
-export { createLLM } from './llm/llm.ts'
+export { createLLM } from './core/create.ts'
 export type { LLMChunk, LLMErrorChunk, LLMFinishReason, LLMUsage } from './types/chunk.ts'
 export type { LLMCode } from './types/codes.ts'
 export type { LLMConfig, LLMModelConfig, LLMProtocol } from './types/config.ts'
