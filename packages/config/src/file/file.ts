@@ -1,14 +1,16 @@
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { randomUUID } from 'node:crypto'
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { parseDocument } from 'yaml'
 import { CONFIG_CODE } from '../constants/codes.ts'
+import { CONFIG_DIR_NAME, CONFIG_FILE_NAME } from '../constants/paths.ts'
 import { isMapping } from '../lookup/lookup.ts'
 import type { ConfigCode } from '../types/codes.ts'
 import type { FileRead, WriteOutcome } from '../types/file.ts'
 
 export function defaultConfigFile(home: string = homedir()): string {
-  return join(home, '.ifer', 'config.yaml')
+  return join(home, CONFIG_DIR_NAME, CONFIG_FILE_NAME)
 }
 
 /**
@@ -107,9 +109,18 @@ function writeAtomically(file: string, text: string): void {
   if (!existsSync(directory)) {
     mkdirSync(directory, { recursive: true })
   }
-  const temporary = `${file}.${process.pid}.${Date.now()}.tmp`
-  writeFileSync(temporary, text, 'utf8')
-  renameSync(temporary, file)
+  const temporary = `${file}.${process.pid}.${randomUUID()}.tmp`
+  try {
+    writeFileSync(temporary, text, 'utf8')
+    renameSync(temporary, file)
+  } catch (failure) {
+    try {
+      rmSync(temporary, { force: true })
+    } catch {
+      // Keep the original write failure.
+    }
+    throw failure
+  }
 }
 
 function failureOf(

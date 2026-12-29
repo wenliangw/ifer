@@ -52,12 +52,12 @@ import { createConfig } from '@ifer-ai/config'
 
 const config = createConfig({ file: '.ifer/config.yaml' })
 
-const result = config.get<string>('llm.model')
+const result = config.get<string>('llm.default')
 if (result.success) {
   console.log(result.data)
 }
 
-config.write('llm.model', 'deepseek-chat')
+config.write('llm.default', 'deepseek-chat')
 config.check() // []
 ```
 

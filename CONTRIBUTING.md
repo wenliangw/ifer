@@ -32,8 +32,8 @@ If `git config --get core.hooksPath` is empty (for example after a manual reset)
 
 - TypeScript, ESM, run directly by Node 26 — no build step. `tsc --noEmit` is the type
   check; syntax that cannot be erased (`enum`, `namespace`, parameter properties) is off.
-- Every package groups source by responsibility: `src/<responsibility>/`, with type
-  declarations in a `types/` subfolder and the package `index.ts` only re-exporting
+- Every package groups source into functional folders under `src/<responsibility>/`; all
+  type declarations live in `src/types/`, and the package `index.ts` only re-exports
   (runtime values first, then types).
 - Public capabilities live on instances (for example `config.get`); internal helpers are
   not exported.

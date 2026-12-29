@@ -103,8 +103,7 @@ function ternaryCount(text: string): number {
     const next = text[index + 1]
     // `?.`, `??` and an optional property's `?:` are not branches.
     if (next === '.' || next === '?' || next === ':') continue
-    if (previous === ':') continue
-    if (/[A-Za-z_0-9]/.test(next ?? '') && previous === ':') continue
+    if (previous === '?' || previous === ':') continue
     count += 1
   }
   return count

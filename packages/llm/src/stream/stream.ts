@@ -1,4 +1,5 @@
 import { LLM_CODE } from '../constants/codes.ts'
+import { DEFAULT_TIMEOUT_MS, ERROR_BODY_LIMIT } from '../constants/defaults.ts'
 import type { LLMChunk } from '../types/chunk.ts'
 import type { LLMCode } from '../types/codes.ts'
 import type { ModelResolution } from '../types/config.ts'
@@ -7,9 +8,6 @@ import { claudeChunksOf, claudeRequestOf } from '../request/claude.ts'
 import { errorChunk, messageOf } from '../utils/errors.ts'
 import { openAIChunksOf, openAIRequestOf } from '../request/openai.ts'
 import { readSse } from './sse.ts'
-
-const DEFAULT_TIMEOUT_MS = 60_000
-const ERROR_BODY_LIMIT = 500
 
 function interruptedCode(
   external: AbortSignal | undefined,

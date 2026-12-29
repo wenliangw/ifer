@@ -20,7 +20,7 @@ export interface Config {
   /**
    * Reads the value behind a dot path.
    *
-   * A deep key walks into nested mappings and returns the leaf (`'llm.model'`), while a
+   * A deep key walks into nested mappings and returns the leaf (`'llm.models.deepseek-chat.model'`), while a
    * shallow key returns the mapping itself (`'llm'`). Array indices are not part of the
    * path syntax.
    *

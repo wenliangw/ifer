@@ -1,4 +1,5 @@
 import { LLM_CODE } from '../constants/codes.ts'
+import { OPENAI_CHAT_PATH, OPENAI_STREAM_DONE } from '../constants/protocols.ts'
 import type { LLMChunk, LLMFinishReason, LLMUsage } from '../types/chunk.ts'
 import type { LLMModelConfig } from '../types/config.ts'
 import type { LLMMessage } from '../types/message.ts'
@@ -64,7 +65,7 @@ export function openAIRequestOf(
   request: LLMRequest,
 ): LLMHttpRequest {
   return {
-    url: `${model.baseUrl.replace(/\/+$/, '')}/chat/completions`,
+    url: `${model.baseUrl.replace(/\/+$/, '')}${OPENAI_CHAT_PATH}`,
     headers: {
       Authorization: `Bearer ${model.apiKey}`,
       'Content-Type': 'application/json',
@@ -144,7 +145,7 @@ export async function* openAIChunksOf(
   let finishReason: LLMFinishReason | undefined
   let usage: LLMUsage | undefined
   for await (const data of events) {
-    if (data === '[DONE]') {
+    if (data === OPENAI_STREAM_DONE) {
       break
     }
     let payload: unknown

@@ -1,4 +1,5 @@
 import { LLM_CODE } from '../constants/codes.ts'
+import { ANTHROPIC_VERSION, CLAUDE_MESSAGES_PATH, CLAUDE_VERSION_PREFIX } from '../constants/protocols.ts'
 import type { LLMChunk, LLMFinishReason } from '../types/chunk.ts'
 import type { LLMModelConfig } from '../types/config.ts'
 import type { LLMMessage } from '../types/message.ts'
@@ -10,10 +11,10 @@ import { assembledToolCalls } from '../tool-calls/tool-calls.ts'
 
 function claudeEndpointOf(baseUrl: string): string {
   const root = baseUrl.replace(/\/+$/, '')
-  if (root.endsWith('/v1')) {
-    return `${root}/messages`
+  if (root.endsWith(CLAUDE_VERSION_PREFIX)) {
+    return `${root}${CLAUDE_MESSAGES_PATH}`
   }
-  return `${root}/v1/messages`
+  return `${root}${CLAUDE_VERSION_PREFIX}${CLAUDE_MESSAGES_PATH}`
 }
 
 function claudeToolInput(argumentsText: string): Readonly<Record<string, unknown>> {
@@ -111,7 +112,7 @@ export function claudeRequestOf(
     url: claudeEndpointOf(model.baseUrl),
     headers: {
       'x-api-key': model.apiKey,
-      'anthropic-version': '2023-06-01',
+      'anthropic-version': ANTHROPIC_VERSION,
       'content-type': 'application/json',
       accept: 'text/event-stream',
     },
