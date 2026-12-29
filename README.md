@@ -27,7 +27,7 @@ See [`docs/architecture.md`](docs/architecture.md) for the full statement and it
 packages/
   config/   @ifer-ai/config — read/write/check one YAML config file
   logger/   @ifer-ai/logger — message emission only; hosts render
-  llm/      @ifer-ai/llm — OpenAI-compatible streaming chat completions and tool calls
+  llm/      @ifer-ai/llm — streaming chat completions and tool calls (OpenAI + Claude)
 docs/       design documents (Chinese, v0)
 scripts/    style-check.ts — repository style guard
 ```
@@ -84,8 +84,9 @@ Types (including `LogResult`) are imported separately from `@ifer-ai/logger/type
 
 ### `@ifer-ai/llm`
 
-OpenAI-compatible chat completions: streaming text, reasoning deltas and tool calls. It does
-not execute tools or read files; tool implementations and the loop live in other packages.
+Chat completions over two protocols: OpenAI-compatible `/chat/completions` and the Claude
+Messages API (`/v1/messages`), selected per model with `protocol`. Streaming text, reasoning
+deltas and tool calls; it does not execute tools or read files.
 
 The `llm` section of the user-level config is a model catalog:
 
@@ -95,6 +96,7 @@ llm:
   models:
     deepseek-chat:
       displayName: DeepSeek Chat
+      protocol: openai              # openai (default) | claude
       baseUrl: https://api.deepseek.com/v1
       model: deepseek-chat
       apiKey: sk-...
@@ -103,6 +105,11 @@ llm:
       maxOutputTokens: 8192
       timeoutMs: 60000
 ```
+
+`protocol: claude` uses the Claude Messages API: `baseUrl` is the Anthropic origin (or one
+ending in `/v1`), `maxOutputTokens` is required, and the adapter maps `system`, `tool_use`
+and `tool_result` messages to Claude's shapes and sends `x-api-key` plus `anthropic-version`.
+`openai` keeps the `Authorization: Bearer` chat-completions protocol.
 
 ```ts
 import { createLLM } from '@ifer-ai/llm'

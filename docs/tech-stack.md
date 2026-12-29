@@ -166,7 +166,7 @@ harness 主进程（完整权限，负责调度）
 packages/
   config/              `@ifer-ai/config` —— YAML 配置的读取、写入与校验
   logger/              `@ifer-ai/logger` —— 消息输出
-  llm/                 `@ifer-ai/llm` —— OpenAI 兼容的流式对话与 tool_call 解析
+  llm/                 `@ifer-ai/llm` —— OpenAI 兼容与 Claude Messages 协议的流式对话与 tool_call 解析
 ```
 
 最初的 `protocol` / `host/runtime` 骨架已随 2026-12 的结构重建删除。当前 `config` 与 `llm` 只依赖 `@ifer-ai/logger` 的类型（`config` 另依赖 `yaml`），`logger` 无依赖；loop / memory / roadmap 还没有代码。

@@ -1,5 +1,5 @@
 import { recordOf } from './guards.ts'
-import type { LLMConfig, LLMModelConfig, ModelResolution } from '../types/config.ts'
+import type { LLMConfig, LLMModelConfig, LLMProtocol, ModelResolution } from '../types/config.ts'
 
 function isNonEmptyString(value: unknown): value is string {
   return typeof value === 'string' && value.length > 0
@@ -65,8 +65,23 @@ export function resolveDefaultModel(config: LLMConfig): ModelResolution {
   if (timeoutMs !== undefined && !isPositiveInteger(timeoutMs)) {
     return { ok: false, reason: `llm.models.${defaultId}.timeoutMs must be a positive integer` }
   }
+  const protocol = raw['protocol']
+  if (protocol !== undefined && protocol !== 'openai' && protocol !== 'claude') {
+    return {
+      ok: false,
+      reason: `llm.models.${defaultId}.protocol must be "openai" or "claude"`,
+    }
+  }
+  const resolvedProtocol: LLMProtocol = protocol === 'claude' ? 'claude' : 'openai'
+  if (resolvedProtocol === 'claude' && maxOutputTokens === undefined) {
+    return {
+      ok: false,
+      reason: `llm.models.${defaultId}.maxOutputTokens is required for the claude protocol`,
+    }
+  }
 
   const model: LLMModelConfig = {
+    protocol: resolvedProtocol,
     baseUrl,
     model: modelId,
     apiKey,

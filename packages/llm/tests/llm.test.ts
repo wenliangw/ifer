@@ -28,9 +28,11 @@ function testConfig(overrides: Partial<LLMModelConfig> = {}): LLMConfig {
   }
 }
 
-function sseResponse(events: readonly unknown[]): Response {
+function sseResponse(events: readonly unknown[], done = true): Response {
   const lines = events.map((event) => `data: ${JSON.stringify(event)}\n\n`)
-  lines.push('data: [DONE]\n\n')
+  if (done) {
+    lines.push('data: [DONE]\n\n')
+  }
   return new Response(lines.join(''), {
     status: 200,
     headers: { 'content-type': 'text/event-stream' },
@@ -386,5 +388,229 @@ describe('stream', () => {
         reason: 'request was aborted',
       },
     ])
+  })
+})
+
+describe('claude protocol', () => {
+  test('streams Claude text, thinking, usage and finish', async () => {
+    const calls = stubFetch(() =>
+      sseResponse(
+        [
+          { type: 'message_start', message: { usage: { input_tokens: 5, output_tokens: 0 } } },
+          {
+            type: 'content_block_start',
+            index: 0,
+            content_block: { type: 'thinking', thinking: '' },
+          },
+          {
+            type: 'content_block_delta',
+            index: 0,
+            delta: { type: 'thinking_delta', thinking: 'think' },
+          },
+          { type: 'content_block_stop', index: 0 },
+          {
+            type: 'content_block_start',
+            index: 1,
+            content_block: { type: 'text', text: '' },
+          },
+          {
+            type: 'content_block_delta',
+            index: 1,
+            delta: { type: 'text_delta', text: 'Hi' },
+          },
+          { type: 'content_block_stop', index: 1 },
+          {
+            type: 'message_delta',
+            delta: { stop_reason: 'end_turn' },
+            usage: { output_tokens: 7 },
+          },
+          { type: 'message_stop' },
+        ],
+        false,
+      ),
+    )
+    const llm = createLLM(
+      testConfig({
+        protocol: 'claude',
+        baseUrl: 'https://api.anthropic.com',
+        maxOutputTokens: 64,
+      }),
+    )
+    const chunks = await collect(llm, {
+      messages: [{ role: 'user', content: 'hi' }],
+    })
+
+    expect(chunks).toEqual([
+      { type: 'reasoning', delta: 'think' },
+      { type: 'text', delta: 'Hi' },
+      { type: 'usage', inputTokens: 5, outputTokens: 7 },
+      { type: 'finish', reason: 'stop' },
+    ])
+    expect(calls).toHaveLength(1)
+    expect(calls[0]?.url).toBe('https://api.anthropic.com/v1/messages')
+    expect(calls[0]?.init?.headers).toMatchObject({
+      'x-api-key': 'test-key',
+      'anthropic-version': '2023-06-01',
+      'content-type': 'application/json',
+    })
+    const body = JSON.parse(String(calls[0]?.init?.body)) as Record<string, unknown>
+    expect(body['model']).toBe('test-model')
+    expect(body['max_tokens']).toBe(64)
+    expect(body['stream']).toBe(true)
+    expect(body['messages']).toEqual([
+      { role: 'user', content: [{ type: 'text', text: 'hi' }] },
+    ])
+  })
+
+  test('assembles Claude streaming tool input as raw JSON', async () => {
+    stubFetch(() =>
+      sseResponse(
+        [
+          { type: 'message_start', message: { usage: { input_tokens: 3, output_tokens: 0 } } },
+          {
+            type: 'content_block_start',
+            index: 0,
+            content_block: {
+              type: 'tool_use',
+              id: 'toolu_1',
+              name: 'lookup',
+              input: {},
+            },
+          },
+          {
+            type: 'content_block_delta',
+            index: 0,
+            delta: { type: 'input_json_delta', partial_json: '{"a"' },
+          },
+          {
+            type: 'content_block_delta',
+            index: 0,
+            delta: { type: 'input_json_delta', partial_json: ':1}' },
+          },
+          { type: 'content_block_stop', index: 0 },
+          {
+            type: 'message_delta',
+            delta: { stop_reason: 'tool_use' },
+            usage: { output_tokens: 4 },
+          },
+          { type: 'message_stop' },
+        ],
+        false,
+      ),
+    )
+    const llm = createLLM(
+      testConfig({
+        protocol: 'claude',
+        baseUrl: 'https://api.anthropic.com',
+        maxOutputTokens: 64,
+      }),
+    )
+    const chunks = await collect(llm, {
+      messages: [{ role: 'user', content: 'go' }],
+    })
+
+    expect(chunks).toEqual([
+      {
+        type: 'tool-call',
+        call: { id: 'toolu_1', name: 'lookup', arguments: '{"a":1}' },
+      },
+      { type: 'usage', inputTokens: 3, outputTokens: 4 },
+      { type: 'finish', reason: 'tool-calls' },
+    ])
+  })
+
+  test('maps messages, tool calls and results to the Claude request', async () => {
+    const calls = stubFetch(() =>
+      sseResponse(
+        [
+          { type: 'message_start', message: { usage: { input_tokens: 1, output_tokens: 0 } } },
+          {
+            type: 'message_delta',
+            delta: { stop_reason: 'end_turn' },
+            usage: { output_tokens: 1 },
+          },
+          { type: 'message_stop' },
+        ],
+        false,
+      ),
+    )
+    const messages: LLMMessage[] = [
+      { role: 'system', content: 'sys' },
+      { role: 'user', content: 'hi' },
+      {
+        role: 'assistant',
+        content: 'calling',
+        toolCalls: [{ id: 'call_1', name: 'lookup', arguments: '{"a":1}' }],
+      },
+      { role: 'tool', toolCallId: 'call_1', content: '{"ok":true}' },
+    ]
+    const tools = [
+      {
+        name: 'lookup',
+        description: 'look something up',
+        parameters: { type: 'object', properties: { a: { type: 'number' } } },
+      },
+    ]
+    const llm = createLLM(
+      testConfig({
+        protocol: 'claude',
+        baseUrl: 'https://api.anthropic.com',
+        maxOutputTokens: 64,
+      }),
+    )
+    await collect(llm, { messages, tools })
+
+    const body = JSON.parse(String(calls[0]?.init?.body)) as Record<string, unknown>
+    expect(body['system']).toBe('sys')
+    expect(body['max_tokens']).toBe(64)
+    expect(body['messages']).toEqual([
+      { role: 'user', content: [{ type: 'text', text: 'hi' }] },
+      {
+        role: 'assistant',
+        content: [
+          { type: 'text', text: 'calling' },
+          { type: 'tool_use', id: 'call_1', name: 'lookup', input: { a: 1 } },
+        ],
+      },
+      {
+        role: 'user',
+        content: [{ type: 'tool_result', tool_use_id: 'call_1', content: '{"ok":true}' }],
+      },
+    ])
+    expect(body['tools']).toEqual([
+      {
+        name: 'lookup',
+        description: 'look something up',
+        input_schema: { type: 'object', properties: { a: { type: 'number' } } },
+      },
+    ])
+  })
+
+  test('requires maxOutputTokens for Claude models', async () => {
+    const calls = stubFetch(() => sseResponse([], false))
+    const llm = createLLM({
+      default: 'claude',
+      models: {
+        claude: {
+          protocol: 'claude',
+          baseUrl: 'https://api.anthropic.com',
+          model: 'claude-test',
+          apiKey: 'test-key',
+        },
+      },
+    })
+    const chunks = await collect(llm, {
+      messages: [{ role: 'user', content: 'hi' }],
+    })
+
+    expect(chunks).toEqual([
+      {
+        type: 'error',
+        code: LLM_CODE.INVALID_CONFIG,
+        logType: 'error',
+        reason: 'llm.models.claude.maxOutputTokens is required for the claude protocol',
+      },
+    ])
+    expect(calls).toHaveLength(0)
   })
 })

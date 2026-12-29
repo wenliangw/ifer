@@ -1,29 +1,15 @@
 import { LLM_CODE } from '../codes/codes.ts'
-import type { LLMChunk, LLMErrorChunk, LLMFinishReason, LLMUsage } from '../types/chunk.ts'
+import type { LLMChunk } from '../types/chunk.ts'
 import type { LLMCode } from '../types/codes.ts'
 import type { ModelResolution } from '../types/config.ts'
-import type { LLMRequest, LLMStreamOptions } from '../types/request.ts'
-import type { ToolCall, ToolCallDraft } from '../types/tool.ts'
-import { recordOf } from './guards.ts'
-import { endpointOf, requestBodyOf } from './request.ts'
+import type { LLMHttpRequest, LLMRequest, LLMStreamOptions } from '../types/request.ts'
+import { claudeChunksOf, claudeRequestOf } from './claude.ts'
+import { errorChunk, messageOf } from './errors.ts'
+import { openAIChunksOf, openAIRequestOf } from './openai.ts'
 import { readSse } from './sse.ts'
 
 const DEFAULT_TIMEOUT_MS = 60_000
 const ERROR_BODY_LIMIT = 500
-
-function errorChunk(code: LLMCode, reason?: string): LLMErrorChunk {
-  if (reason === undefined) {
-    return { type: 'error', code, logType: 'error' }
-  }
-  return { type: 'error', code, logType: 'error', reason }
-}
-
-function messageOf(error: unknown): string {
-  if (error instanceof Error) {
-    return error.message
-  }
-  return String(error)
-}
 
 function interruptedCode(
   external: AbortSignal | undefined,
@@ -53,82 +39,8 @@ function bodyReason(text: string): string {
   return `${trimmed.slice(0, ERROR_BODY_LIMIT)}...`
 }
 
-function finishReasonOf(value: unknown): LLMFinishReason | undefined {
-  if (value === 'stop') {
-    return 'stop'
-  }
-  if (value === 'tool_calls') {
-    return 'tool-calls'
-  }
-  if (value === 'length') {
-    return 'length'
-  }
-  if (value === 'content_filter') {
-    return 'content-filter'
-  }
-  if (typeof value === 'string' && value !== '') {
-    return 'other'
-  }
-  return undefined
-}
-
-function reasoningDeltaOf(delta: Record<string, unknown>): string | undefined {
-  const reasoningContent = delta['reasoning_content']
-  if (typeof reasoningContent === 'string' && reasoningContent !== '') {
-    return reasoningContent
-  }
-  const reasoning = delta['reasoning']
-  if (typeof reasoning === 'string' && reasoning !== '') {
-    return reasoning
-  }
-  return undefined
-}
-
-function collectToolCallDeltas(value: unknown, drafts: Map<number, ToolCallDraft>): void {
-  if (!Array.isArray(value)) {
-    return
-  }
-  for (const raw of value) {
-    const item = recordOf(raw)
-    if (item === undefined) {
-      continue
-    }
-    const rawIndex = item['index']
-    const index = typeof rawIndex === 'number' ? rawIndex : 0
-    const draft = drafts.get(index) ?? { id: '', name: '', arguments: '' }
-    const id = item['id']
-    if (typeof id === 'string' && id !== '') {
-      draft.id = id
-    }
-    const fn = recordOf(item['function'])
-    if (fn !== undefined) {
-      const name = fn['name']
-      if (typeof name === 'string' && name !== '') {
-        draft.name += name
-      }
-      const args = fn['arguments']
-      if (typeof args === 'string') {
-        draft.arguments += args
-      }
-    }
-    drafts.set(index, draft)
-  }
-}
-
-function assembledToolCalls(drafts: Map<number, ToolCallDraft>): ToolCall[] | undefined {
-  const calls: ToolCall[] = []
-  const entries = [...drafts.entries()].sort(([left], [right]) => left - right)
-  for (const [, draft] of entries) {
-    if (draft.id === '' || draft.name === '') {
-      return undefined
-    }
-    calls.push({ id: draft.id, name: draft.name, arguments: draft.arguments })
-  }
-  return calls
-}
-
 /**
- * Streams one OpenAI-compatible chat completion, normalizing chunks and assembling tool
+ * Streams one chat completion over the configured protocol, normalizing chunks and tool
  * call deltas before they are emitted.
  */
 export async function* streamChat(
@@ -141,6 +53,18 @@ export async function* streamChat(
     return
   }
   const model = resolution.model
+  const protocol = model.protocol ?? 'openai'
+  let prepared: LLMHttpRequest
+  try {
+    prepared =
+      protocol === 'claude'
+        ? claudeRequestOf(model, request)
+        : openAIRequestOf(model, request)
+  } catch (error) {
+    yield errorChunk(LLM_CODE.INVALID_REQUEST, messageOf(error))
+    return
+  }
+
   const controller = new AbortController()
   let timedOut = false
   const timeoutMs = model.timeoutMs ?? DEFAULT_TIMEOUT_MS
@@ -162,14 +86,10 @@ export async function* streamChat(
   try {
     let response: Response
     try {
-      response = await fetch(endpointOf(model.baseUrl), {
+      response = await fetch(prepared.url, {
         method: 'POST',
-        headers: {
-          Authorization: `Bearer ${model.apiKey}`,
-          'Content-Type': 'application/json',
-          Accept: 'text/event-stream',
-        },
-        body: JSON.stringify(requestBodyOf(model, request)),
+        headers: { ...prepared.headers },
+        body: JSON.stringify(prepared.body),
         signal: controller.signal,
       })
     } catch (error) {
@@ -189,7 +109,8 @@ export async function* streamChat(
         detail = ''
       }
       const summarized = bodyReason(detail)
-      const reason = summarized === '' ? `HTTP ${response.status}` : `HTTP ${response.status}: ${summarized}`
+      const reason =
+        summarized === '' ? `HTTP ${response.status}` : `HTTP ${response.status}: ${summarized}`
       yield errorChunk(LLM_CODE.HTTP_ERROR, reason)
       return
     }
@@ -197,68 +118,13 @@ export async function* streamChat(
       yield errorChunk(LLM_CODE.STREAM_INVALID, 'response has no body')
       return
     }
-    const drafts = new Map<number, ToolCallDraft>()
-    let finishReason: LLMFinishReason | undefined
-    let usage: LLMUsage | undefined
+    const chunks =
+      protocol === 'claude'
+        ? claudeChunksOf(readSse(response.body))
+        : openAIChunksOf(readSse(response.body))
     try {
-      for await (const data of readSse(response.body)) {
-        if (data === '[DONE]') {
-          break
-        }
-        let payload: unknown
-        try {
-          payload = JSON.parse(data)
-        } catch (error) {
-          yield errorChunk(LLM_CODE.STREAM_INVALID, messageOf(error))
-          return
-        }
-        const chunk = recordOf(payload)
-        if (chunk === undefined) {
-          yield errorChunk(LLM_CODE.STREAM_INVALID, 'SSE data is not an object')
-          return
-        }
-        const providerError = recordOf(chunk['error'])
-        if (providerError !== undefined) {
-          const providerMessage = providerError['message']
-          yield errorChunk(
-            LLM_CODE.PROVIDER_ERROR,
-            typeof providerMessage === 'string' ? providerMessage : undefined,
-          )
-          return
-        }
-        const usagePayload = recordOf(chunk['usage'])
-        if (usagePayload !== undefined) {
-          const inputTokens = usagePayload['prompt_tokens']
-          const outputTokens = usagePayload['completion_tokens']
-          if (typeof inputTokens === 'number' && typeof outputTokens === 'number') {
-            usage = { inputTokens, outputTokens }
-          }
-        }
-        const choices = chunk['choices']
-        if (!Array.isArray(choices)) {
-          continue
-        }
-        const choice = recordOf(choices[0])
-        if (choice === undefined) {
-          continue
-        }
-        const finish = finishReasonOf(choice['finish_reason'])
-        if (finish !== undefined) {
-          finishReason = finish
-        }
-        const delta = recordOf(choice['delta'])
-        if (delta === undefined) {
-          continue
-        }
-        const reasoning = reasoningDeltaOf(delta)
-        if (reasoning !== undefined) {
-          yield { type: 'reasoning', delta: reasoning }
-        }
-        const content = delta['content']
-        if (typeof content === 'string' && content !== '') {
-          yield { type: 'text', delta: content }
-        }
-        collectToolCallDeltas(delta['tool_calls'], drafts)
+      for await (const chunk of chunks) {
+        yield chunk
       }
     } catch (error) {
       const interrupted = interruptedCode(external, timedOut)
@@ -269,18 +135,6 @@ export async function* streamChat(
       yield errorChunk(LLM_CODE.REQUEST_FAILED, messageOf(error))
       return
     }
-    const toolCalls = assembledToolCalls(drafts)
-    if (toolCalls === undefined) {
-      yield errorChunk(LLM_CODE.STREAM_INVALID, 'tool call is missing an id or name')
-      return
-    }
-    for (const call of toolCalls) {
-      yield { type: 'tool-call', call }
-    }
-    if (usage !== undefined) {
-      yield { type: 'usage', inputTokens: usage.inputTokens, outputTokens: usage.outputTokens }
-    }
-    yield { type: 'finish', reason: finishReason ?? 'other' }
   } finally {
     clearTimeout(timer)
     if (external !== undefined) {

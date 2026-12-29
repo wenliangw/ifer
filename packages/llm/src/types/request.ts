@@ -14,3 +14,10 @@ export interface LLMStreamOptions {
   /** Cancels the HTTP request and the stream; the stream ends with an `LLM_ABORTED` error chunk. */
   readonly signal?: AbortSignal
 }
+
+/** Protocol-neutral HTTP request prepared from a model profile and request. */
+export interface LLMHttpRequest {
+  readonly url: string
+  readonly headers: Readonly<Record<string, string>>
+  readonly body: Readonly<Record<string, unknown>>
+}

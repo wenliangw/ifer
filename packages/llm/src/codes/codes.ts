@@ -6,6 +6,8 @@
 export const LLM_CODE = {
   /** The `llm` configuration does not match the required shape. */
   INVALID_CONFIG: 'LLM_INVALID_CONFIG',
+  /** The request cannot be expressed in the selected protocol. */
+  INVALID_REQUEST: 'LLM_INVALID_REQUEST',
   /** The HTTP request failed before a response arrived (DNS, network, TLS). */
   REQUEST_FAILED: 'LLM_REQUEST_FAILED',
   /** The provider answered with a non-2xx HTTP status. */
