@@ -3,8 +3,8 @@
  *
  * A leaf is one Markdown file at `scenarios/<scenario>/<kind>/<area...>.md`; the path is
  * its identity, and scenario/kind are derived from that path. Folders are pure scope
- * containers. This package exposes read, list, check, write and update; split and the
- * memory pipeline come in later slices.
+ * containers. This package exposes read, list, check, write, update and split; the memory
+ * pipeline and scope-aware routing come in later slices.
  */
 
 export { MEMORY_CODE } from './constants/index.ts'
@@ -21,6 +21,8 @@ export type {
   MemoryOptions,
   MemoryResult,
   MemorySource,
+  MemorySplitChild,
+  MemorySplitOptions,
   MemoryStatus,
   MemoryUpdateInput,
   MemoryUpdateOptions,

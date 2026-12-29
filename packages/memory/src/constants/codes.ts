@@ -9,6 +9,8 @@ export const MEMORY_CODE = {
   SUCCESS: 'MEMORY_SUCCESS',
   /** The leaf path is not a valid tree path. */
   INVALID_PATH: 'MEMORY_INVALID_PATH',
+  /** The write or split input is invalid. */
+  INVALID_INPUT: 'MEMORY_INVALID_INPUT',
   /** The file exists, but its frontmatter or path-derived fields are invalid. */
   INVALID_RECORD: 'MEMORY_INVALID_RECORD',
   /** The requested leaf does not exist. */

@@ -5,6 +5,8 @@ export type { MemoryLeaf, MemoryParseResult } from './leaf.ts'
 export type {
   Memory,
   MemoryOptions,
+  MemorySplitChild,
+  MemorySplitOptions,
   MemoryUpdateInput,
   MemoryUpdateOptions,
   MemoryWriteInput,

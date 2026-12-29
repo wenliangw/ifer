@@ -8,7 +8,7 @@ into a plan before execution and executes that plan with verifiable outcomes.
 > **Status: early development.** The design is written down in [`docs/`](docs/), currently in
 > Chinese. Five packages exist so far: `@ifer-ai/config`, `@ifer-ai/logger`,
 > `@ifer-ai/llm`, `@ifer-ai/command` and `@ifer-ai/memory`; all are private to the workspace and
-> not published to npm yet. Memory has a read/write tree slice; the runtime, roadmap and host
+> not published to npm yet. Memory has a read/write/split tree slice; the runtime, roadmap and host
 > layers are still at the design stage.
 
 ## Design in brief
@@ -174,8 +174,8 @@ writes logs.
 File-backed memory tree. A leaf is one Markdown file at
 `scenarios/<scenario>/<kind>/<area...>.md`; the path is its identity, and `scenario` / `kind`
 are derived from that path. Folders are pure scope containers with no summaries or metadata.
-The package exposes read/list/check plus write/update; split and the memory pipeline come in
-later slices.
+The package exposes read/list/check plus write/update/split; the memory pipeline and
+scope-aware routing come in later slices.
 
 ```ts
 import { createMemory } from '@ifer-ai/memory'
@@ -198,6 +198,10 @@ await tree.check() // invalid paths/frontmatter; valid leaves stay usable
 { expectedFingerprint })` patches an existing leaf; a stale fingerprint fails with
 `MEMORY_CONFLICT`, so a user edit is never silently overwritten.
 
+`split(path, children, { expectedFingerprint })` evolves a leaf into a folder: the old leaf
+file is removed and children are written under `<leaf stem>/`. Child metadata defaults to the
+parent's and can be overridden per child; old leaves are not retained.
+
 Leaf frontmatter carries only the semantic fields: `when`, `applies`, `status`, `archive`,
 `author`, `created`, `updated`, `revision`, `supersedes` and `source` (unknown top-level
 fields are preserved in `extra`). Path-derived fields (`id`, `kind`, `title`, `scope`,
@@ -206,7 +210,7 @@ fields are preserved in `extra`). Path-derived fields (`id`, `kind`, `title`, `s
 
 Splitting a leaf evolves its file into a folder of smaller leaves, so scope gets smaller with
 path depth (for example `code-development-norms.md` becomes a folder containing
-`component-development-norms.md` and siblings). Write, split, memory pipeline rules/skills and
+`component-development-norms.md` and siblings). The memory pipeline rules/skills and
 scope-aware route/search are later slices.
 
 ## Documentation

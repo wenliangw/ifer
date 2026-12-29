@@ -31,6 +31,18 @@ export interface MemoryUpdateOptions {
   readonly expectedFingerprint: string
 }
 
+/** One child of a split; omitted metadata is inherited from the parent leaf. */
+export interface MemorySplitChild {
+  /** Slug of the child leaf file under the parent stem folder. */
+  readonly slug: string
+  readonly input: MemoryWriteInput
+}
+
+/** Options for `split`; the expected fingerprint must match the current file. */
+export interface MemorySplitOptions {
+  readonly expectedFingerprint: string
+}
+
 /** Read/write view of the file-backed memory tree. */
 export interface Memory {
   /** Reads one leaf by its tree path. */
@@ -50,4 +62,13 @@ export interface Memory {
     input: MemoryUpdateInput,
     options: MemoryUpdateOptions,
   ): Promise<MemoryResult<MemoryLeaf>>
+  /**
+   * Evolves a leaf into a folder of smaller leaves. The old leaf file is removed; children
+   * are written under `<parent stem>/<child slug>.md` and inherit unspecified metadata.
+   */
+  split(
+    path: string,
+    children: readonly MemorySplitChild[],
+    options: MemorySplitOptions,
+  ): Promise<MemoryResult<readonly MemoryLeaf[]>>
 }

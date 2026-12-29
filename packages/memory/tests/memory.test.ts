@@ -257,4 +257,126 @@ applies:
     expect(retried.body).toBe('agent edit')
     expect(retried.revision).toBe(2)
   })
+
+  test('evolves a leaf into a folder and removes the old leaf', async () => {
+    const root = memoryRoot()
+    const memory = createMemory({ root })
+    const path = 'scenarios/code/taste/code-development-norms.md'
+    const parent = leafOf(
+      await memory.write(path, {
+        when: ['when writing code'],
+        applies: { scenarios: ['code'], nodes: ['implement'] },
+        author: 'user',
+        source: { thread: 'thread-1', node: 'node-1' },
+        body: 'parent body',
+      }),
+    )
+
+    const children = leavesOf(
+      await memory.split(
+        path,
+        [
+          {
+            slug: 'component-development-norms',
+            input: { body: '## Component\n', when: ['when writing components'] },
+          },
+          { slug: 'design-language-norms', input: { body: '## Design\n' } },
+        ],
+        { expectedFingerprint: parent.fingerprint },
+      ),
+    )
+
+    expect(children.map((leaf) => leaf.path)).toEqual([
+      'scenarios/code/taste/code-development-norms/component-development-norms.md',
+      'scenarios/code/taste/code-development-norms/design-language-norms.md',
+    ])
+    const component = children[0]
+    const design = children[1]
+    if (component === undefined || design === undefined) {
+      throw new Error('expected two split children')
+    }
+    expect(component.scenario).toBe('code')
+    expect(component.kind).toBe('taste')
+    expect(component.when).toEqual(['when writing components'])
+    expect(component.applies).toEqual(parent.applies)
+    expect(component.author).toBe('user')
+    expect(component.source).toEqual(parent.source)
+    expect(component.created).toBe(parent.created)
+    expect(component.revision).toBe(1)
+    expect(component.body).toBe('## Component\n')
+
+    expect(design.when).toEqual(parent.when)
+    expect(design.applies).toEqual(parent.applies)
+    expect(design.source).toEqual(parent.source)
+    expect(design.created).toBe(parent.created)
+    expect(design.revision).toBe(1)
+    expect(design.body).toBe('## Design\n')
+
+    expect(await memory.read(path)).toMatchObject({
+      success: false,
+      code: MEMORY_CODE.NOT_FOUND,
+    })
+    expect(await memory.check()).toEqual([])
+    expect(leavesOf(await memory.list()).map((leaf) => leaf.path)).toEqual(
+      children.map((leaf) => leaf.path).sort(),
+    )
+  })
+
+  test('rejects invalid or conflicting splits without touching the parent', async () => {
+    const root = memoryRoot()
+    const memory = createMemory({ root })
+    const path = 'scenarios/code/taste/code-development-norms.md'
+    const parent = leafOf(await memory.write(path, { body: 'parent' }))
+
+    const one = await memory.split(
+      path,
+      [{ slug: 'only-child', input: { body: 'x' } }],
+      { expectedFingerprint: parent.fingerprint },
+    )
+    expect(one).toMatchObject({ success: false, code: MEMORY_CODE.INVALID_INPUT })
+
+    const duplicate = await memory.split(
+      path,
+      [
+        { slug: 'same', input: { body: 'x' } },
+        { slug: 'same', input: { body: 'y' } },
+      ],
+      { expectedFingerprint: parent.fingerprint },
+    )
+    expect(duplicate).toMatchObject({ success: false, code: MEMORY_CODE.INVALID_INPUT })
+
+    const badSlug = await memory.split(
+      path,
+      [
+        { slug: 'NotSlug', input: { body: 'x' } },
+        { slug: 'ok', input: { body: 'y' } },
+      ],
+      { expectedFingerprint: parent.fingerprint },
+    )
+    expect(badSlug).toMatchObject({ success: false, code: MEMORY_CODE.INVALID_INPUT })
+
+    const conflict = await memory.split(
+      path,
+      [
+        { slug: 'a', input: { body: 'x' } },
+        { slug: 'b', input: { body: 'y' } },
+      ],
+      { expectedFingerprint: 'stale' },
+    )
+    expect(conflict).toMatchObject({ success: false, code: MEMORY_CODE.CONFLICT })
+    expect(leafOf(await memory.read(path))).toEqual(parent)
+
+    mkdirSync(join(root, 'scenarios/code/taste/code-development-norms'), { recursive: true })
+    const occupied = await memory.split(
+      path,
+      [
+        { slug: 'a', input: { body: 'x' } },
+        { slug: 'b', input: { body: 'y' } },
+      ],
+      { expectedFingerprint: parent.fingerprint },
+    )
+    expect(occupied).toMatchObject({ success: false, code: MEMORY_CODE.ALREADY_EXISTS })
+    expect(leafOf(await memory.read(path))).toEqual(parent)
+  })
+
 })

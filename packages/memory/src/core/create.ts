@@ -3,6 +3,7 @@ import { checkMemory } from './check/index.ts'
 import { listMemory } from './list/index.ts'
 import { resolveMemoryRoot } from './paths.ts'
 import { readMemory } from './read/index.ts'
+import { splitMemory } from './split/index.ts'
 import { updateMemory } from './update/index.ts'
 import { writeMemory } from './write/index.ts'
 
@@ -15,5 +16,6 @@ export function createMemory(options: MemoryOptions): Memory {
     check: () => checkMemory(root),
     write: (path, input) => writeMemory(root, path, input),
     update: (path, input, updateOptions) => updateMemory(root, path, input, updateOptions),
+    split: (path, children, splitOptions) => splitMemory(root, path, children, splitOptions),
   }
 }
