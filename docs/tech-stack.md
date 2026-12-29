@@ -160,15 +160,16 @@ harness 主进程（完整权限，负责调度）
 - **`catalog:` 集中版本**（`pnpm-workspace.yaml` 的 `catalog:` 段）。各包只写 `"catalog:"`，避免同一个依赖在不同包里漂成不同版本。
 - **`onlyBuiltDependencies`**：显式列出允许跑构建脚本的包（目前只有 `esbuild`）。
 
-### 当前两个包（2026-12）
+### 当前三个包（2026-12）
 
 ```
 packages/
   config/              `@ifer-ai/config` —— YAML 配置的读取、写入与校验
   logger/              `@ifer-ai/logger` —— 消息输出
+  llm/                 `@ifer-ai/llm` —— OpenAI 兼容的流式对话与 tool_call 解析
 ```
 
-最初的 `protocol` / `host/runtime` 骨架已随 2026-12 的结构重建删除。当前 `config` 只依赖 `yaml`，`logger` 无依赖；loop / memory / roadmap 还没有代码。
+最初的 `protocol` / `host/runtime` 骨架已随 2026-12 的结构重建删除。当前 `config` 与 `llm` 只依赖 `@ifer-ai/logger` 的类型（`config` 另依赖 `yaml`），`logger` 无依赖；loop / memory / roadmap 还没有代码。
 
 ## 5. 依赖预算
 

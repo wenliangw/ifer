@@ -1,0 +1,16 @@
+/**
+ * @ifer-ai/llm — chat completion calls with streamed text and tool calls.
+ *
+ * The package speaks the OpenAI-compatible chat protocol and stops at the model boundary:
+ * tools, memory, loop and runtime assembly live in other packages.
+ */
+
+export { LLM_CODE } from './codes/codes.ts'
+export { createLLM } from './llm/llm.ts'
+export type { LLMChunk, LLMErrorChunk, LLMFinishReason, LLMUsage } from './types/chunk.ts'
+export type { LLMCode } from './types/codes.ts'
+export type { LLMConfig, LLMModelConfig } from './types/config.ts'
+export type { LLM } from './types/llm.ts'
+export type { LLMMessage } from './types/message.ts'
+export type { LLMRequest, LLMStreamOptions } from './types/request.ts'
+export type { ToolCall, ToolDefinition } from './types/tool.ts'

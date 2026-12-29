@@ -6,9 +6,9 @@ ifer is an agent runtime built on one substrate — memory — that compiles rul
 into a plan before execution and executes that plan with verifiable outcomes.
 
 > **Status: early development.** The design is written down in [`docs/`](docs/), currently in
-> Chinese. Two packages exist so far: `@ifer-ai/config` and `@ifer-ai/logger`; both are
-> private to the workspace and not published to npm yet. The runtime, memory, roadmap and
-> host layers are still at the design stage.
+> Chinese. Three packages exist so far: `@ifer-ai/config`, `@ifer-ai/logger` and
+> `@ifer-ai/llm`; all are private to the workspace and not published to npm yet. The runtime,
+> memory, roadmap and host layers are still at the design stage.
 
 ## Design in brief
 
@@ -27,6 +27,7 @@ See [`docs/architecture.md`](docs/architecture.md) for the full statement and it
 packages/
   config/   @ifer-ai/config — read/write/check one YAML config file
   logger/   @ifer-ai/logger — message emission only; hosts render
+  llm/      @ifer-ai/llm — OpenAI-compatible streaming chat completions and tool calls
 docs/       design documents (Chinese, v0)
 scripts/    style-check.ts — repository style guard
 ```
@@ -44,7 +45,7 @@ pnpm check     # typecheck + lint + test
 
 ### `@ifer-ai/config`
 
-One YAML file behind a six-method surface. Failures are stable codes, never prose.
+One YAML file behind an eight-method surface. Failures are stable codes, never prose.
 
 ```ts
 import { createConfig } from '@ifer-ai/config'
@@ -80,6 +81,47 @@ logger.info('APP_STARTED', 'ifer started')
 Every entry is `{ code: string, message: string, type: 'info' | 'warn' | 'error' }`.
 A host substitutes its own `output` to colour, translate or forward those entries.
 Types (including `LogResult`) are imported separately from `@ifer-ai/logger/types`.
+
+### `@ifer-ai/llm`
+
+OpenAI-compatible chat completions: streaming text, reasoning deltas and tool calls. It does
+not execute tools or read files; tool implementations and the loop live in other packages.
+
+The `llm` section of the user-level config is a model catalog:
+
+```yaml
+llm:
+  default: deepseek-chat
+  models:
+    deepseek-chat:
+      displayName: DeepSeek Chat
+      baseUrl: https://api.deepseek.com/v1
+      model: deepseek-chat
+      apiKey: sk-...
+      description: default chat model
+      contextLength: 131072
+      maxOutputTokens: 8192
+      timeoutMs: 60000
+```
+
+```ts
+import { createLLM } from '@ifer-ai/llm'
+
+const llm = createLLM(llmConfig) // data from config.get('llm')
+for await (const chunk of llm.stream({
+  messages: [{ role: 'user', content: 'hi' }],
+  tools: [{ name: 'lookup', description: '...', parameters: { type: 'object' } }],
+})) {
+  if (chunk.type === 'text') {
+    process.stdout.write(chunk.delta)
+  }
+}
+```
+
+`stream()` yields `text` / `reasoning` deltas, complete `tool-call` chunks (arguments stay the
+raw JSON string), optional `usage`, then either `finish` or a terminal `error` chunk. Expected
+failures carry `LLM_*` codes in the `LogResult` shape and never throw. Tool call fragments are
+assembled in this package; only the configured `default` model is used in v0.
 
 ## Documentation
 
