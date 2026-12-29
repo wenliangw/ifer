@@ -160,7 +160,7 @@ harness 主进程（完整权限，负责调度）
 - **`catalog:` 集中版本**（`pnpm-workspace.yaml` 的 `catalog:` 段）。各包只写 `"catalog:"`，避免同一个依赖在不同包里漂成不同版本。
 - **`onlyBuiltDependencies`**：显式列出允许跑构建脚本的包（目前只有 `esbuild`）。
 
-### 当前五个包（2026-12）
+### 当前六个包（2026-12）
 
 ```
 packages/
@@ -168,10 +168,11 @@ packages/
   logger/              `@ifer-ai/logger` —— 消息输出
   llm/                 `@ifer-ai/llm` —— OpenAI 兼容与 Claude Messages 协议的流式对话与 tool_call 解析
   command/             `@ifer-ai/command` —— 工作区内的 read_file / write_file / bash 工具
-  memory/              `@ifer-ai/memory` —— 文件化散文记忆、文件检索与确定性 route
+  memory/              `@ifer-ai/memory` —— 文件化 memory tree（read/write/split）
+  skills/              `@ifer-ai/skills` —— 内置 skill / rules 的只读目录与加载
 ```
 
-最初的 `protocol` / `host/runtime` 骨架已随 2026-12 的结构重建删除。当前 `config` 依赖 `yaml` 与 `@ifer-ai/logger` 的类型；`llm` 依赖 `@ifer-ai/config` 与 `@ifer-ai/logger` 的类型；`command` 依赖 `@ifer-ai/logger` 的类型；`memory` 依赖 `yaml` 与 `@ifer-ai/logger` 的类型（logger 类型为 `import type`，运行时擦除）；`logger` 无依赖；loop / roadmap 还没有代码。
+最初的 `protocol` / `host/runtime` 骨架已随 2026-12 的结构重建删除。当前 `config` 依赖 `yaml` 与 `@ifer-ai/logger` 的类型；`llm` 依赖 `@ifer-ai/config` 与 `@ifer-ai/logger` 的类型；`command` 依赖 `@ifer-ai/logger` 的类型；`memory`、`skills` 依赖 `yaml` 与 `@ifer-ai/logger` 的类型（logger 类型为 `import type`，运行时擦除）；`logger` 无依赖；loop / roadmap 还没有代码。
 
 ## 5. 依赖预算
 

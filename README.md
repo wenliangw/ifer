@@ -6,8 +6,8 @@ ifer is an agent runtime built on one substrate — memory — that compiles rul
 into a plan before execution and executes that plan with verifiable outcomes.
 
 > **Status: early development.** The design is written down in [`docs/`](docs/), currently in
-> Chinese. Five packages exist so far: `@ifer-ai/config`, `@ifer-ai/logger`,
-> `@ifer-ai/llm`, `@ifer-ai/command` and `@ifer-ai/memory`; all are private to the workspace and
+> Chinese. Six packages exist so far: `@ifer-ai/config`, `@ifer-ai/logger`,
+> `@ifer-ai/llm`, `@ifer-ai/command`, `@ifer-ai/memory` and `@ifer-ai/skills`; all are private to the workspace and
 > not published to npm yet. Memory has a read/write/split tree slice; the runtime, roadmap and host
 > layers are still at the design stage.
 
@@ -31,7 +31,7 @@ packages/
   llm/      @ifer-ai/llm — streaming chat completions and tool calls (OpenAI + Claude)
   command/  @ifer-ai/command — local read_file / write_file / bash tools
   memory/   @ifer-ai/memory — file-backed memory tree (read/write/split)
-skills/   memory-curator skill and rules
+  skills/   @ifer-ai/skills — built-in skill registry and rules loader
 docs/       design documents (Chinese, v0)
 scripts/    style-check.ts — repository style guard
 ```
@@ -211,8 +211,26 @@ fields are preserved in `extra`). Path-derived fields (`id`, `kind`, `title`, `s
 
 Splitting a leaf evolves its file into a folder of smaller leaves, so scope gets smaller with
 path depth (for example `code-development-norms.md` becomes a folder containing
-`component-development-norms.md` and siblings). The memory pipeline rules/skills and
+`component-development-norms.md` and siblings). The memory pipeline execution and
 scope-aware route/search are later slices.
+
+### `@ifer-ai/skills`
+
+Read-only registry for built-in skills and their rule documents. The registry returns a
+skill list with `name`, `description`, `source` and `editable`; `read(name)` returns the full
+`SKILL.md` plus its rule files. Built-in skills ship in the package and are marked
+`editable: false`; user-supplied skills can be added as another source later.
+
+```ts
+import { createSkills } from '@ifer-ai/skills'
+
+const skills = createSkills()
+const list = await skills.list()
+const skill = await skills.read('memory-curator')
+if (skill.success) {
+  skill.data.rules.map((rule) => rule.path)
+}
+```
 
 ## Documentation
 
@@ -223,7 +241,7 @@ scope-aware route/search are later slices.
 | [Roadmap schema](docs/roadmap-schema.md) | Nodes, `done_when`, handoff, failure classification |
 | [Runtime and UI](docs/runtime-and-ui.md) | Command/event surfaces, transports, host forms |
 | [Tech stack](docs/tech-stack.md) | Runtime, framework, sandbox, dependency budget |
-| [Memory curator skill](skills/memory-curator/SKILL.md) | How the memory pipeline distils and evolves memory |
+| [Memory curator skill](packages/skills/builtins/memory-curator/SKILL.md) | How the memory pipeline distils and evolves memory |
 
 The design docs are in Chinese; the code, comments and commit messages are in English.
 

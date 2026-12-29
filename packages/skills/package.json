@@ -1,0 +1,13 @@
+{
+  "name": "@ifer-ai/skills",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@ifer-ai/logger": "workspace:*",
+    "yaml": "catalog:"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}

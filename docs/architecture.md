@@ -15,7 +15,7 @@
 | `luxit` | *lucere* 的完成时：点亮是已完成、留下状态的动作 | 只押了「点亮」，没覆盖「先想后做」与「记忆基座」；读音还有两种 |
 | `ifer` | 承载：把规则与记忆编进路线图，再一路带到执行 | 现用名；后续工作都在这套名字下做 |
 
-作用域统一为 `@ifer-ai/*`：根包 `@ifer-ai/harness`，当前子包为 `@ifer-ai/config`、`@ifer-ai/logger`、`@ifer-ai/llm`、`@ifer-ai/command`、`@ifer-ai/memory`。
+作用域统一为 `@ifer-ai/*`：根包 `@ifer-ai/harness`，当前子包为 `@ifer-ai/config`、`@ifer-ai/logger`、`@ifer-ai/llm`、`@ifer-ai/command`、`@ifer-ai/memory`、`@ifer-ai/skills`。
 
 `@ifer` 换成 `@ifer-ai` 的原因：npm 上 `ifer` 这个包名已被占用，作用域改挂到新建的组织 `@ifer-ai`。**项目名仍是 `ifer`**——`.ifer` 配置目录、`vendor: 'ifer'` 这些是项目身份，不跟作用域一起改。
 
@@ -133,7 +133,7 @@ L2  任务上下文    每图一份，边做边记，随图归档
 
 新仓库，Cordis 做插件框架，按 DSH 的契约形状自研实现。模块边界如下（名字是建议，不是定稿）。
 
-当前已落地的包（2026-12）：`@ifer-ai/config`、`@ifer-ai/logger`、`@ifer-ai/llm`、`@ifer-ai/command`、`@ifer-ai/memory`；Cordis 尚未接入。下面的模块划分是目标形态，尚未全部实现。
+当前已落地的包（2026-12）：`@ifer-ai/config`、`@ifer-ai/logger`、`@ifer-ai/llm`、`@ifer-ai/command`、`@ifer-ai/memory`、`@ifer-ai/skills`；Cordis 尚未接入。下面的模块划分是目标形态，尚未全部实现。
 
 ```
 packages/
@@ -149,6 +149,9 @@ packages/
     route/       两段筛选（场景筛 / 节点选）+ 装配清单
     taskctx/     L2 任务上下文：追加、索引、注入
     schema/      类型 + 校验（散文型宽松、结构型严格）
+
+  skills/
+    registry/    内置/用户 skill 目录：列出、读取、只读内置与规则加载
 
   roadmap/
     schema/      节点、done_when、依赖与交接的校验
@@ -241,7 +244,7 @@ packages/
 | [记忆 schema](./memory-schema.md) | 记录字段、状态机、存储、两段筛选、任务上下文、迁移 | v0，三条待定 |
 | [路线图 schema](./roadmap-schema.md) | 节点字段、`done_when`、交接、失败分类、重规划、校验 | v0，三条待定 |
 | [运行时与前端分离](./runtime-and-ui.md) | 命令面/事件面、传输适配器、宿主形态、前端边界 | v0 |
-| [Memory curator skill](../skills/memory-curator/SKILL.md) | 记忆管道怎么提炼、放置、演化、拆分 | v0 |
+| [Memory curator skill](../packages/skills/builtins/memory-curator/SKILL.md) | 记忆管道怎么提炼、放置、演化、拆分 | v0 |
 | UI 设计 | 路线图可视化、本层常驻约束视图 | **未写**，等用户设计稿 |
 
 v0 的含义：**设计定案，实现未验证。** 每份文档 §13 的验收项一条都还没跑过——它们现在是断言，代码落地后才变成事实。
