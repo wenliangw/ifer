@@ -55,7 +55,7 @@ export interface Memory {
   /** Reports invalid paths and leaf files without throwing. */
   check(): Promise<readonly MemoryIssue[]>
   /** Lists immediate child folders and leaf summaries under an optional folder path. */
-  overview(path?: string): Promise<MemoryResult<MemoryOverview>>
+  ls(path?: string): Promise<MemoryResult<MemoryOverview>>
   /** Literal search over path description, body, and `when`, scoped to one scenario. */
   search(
     query: string,

@@ -1,7 +1,7 @@
 import type { Memory, MemoryOptions } from '../types/index.ts'
 import { checkMemory } from './check/index.ts'
 import { listMemory } from './list/index.ts'
-import { overviewMemory } from './overview/index.ts'
+import { lsMemory } from './ls/index.ts'
 import { resolveMemoryRoot } from './paths.ts'
 import { readMemory } from './read/index.ts'
 import { routeMemory } from './route/index.ts'
@@ -17,7 +17,7 @@ export function createMemory(options: MemoryOptions): Memory {
     read: (path) => readMemory(root, path),
     list: (prefix) => listMemory(root, prefix),
     check: () => checkMemory(root),
-    overview: (path) => overviewMemory(root, path),
+    ls: (path) => lsMemory(root, path),
     search: (query, searchOptions) => searchMemory(root, query, searchOptions),
     route: (routeInput) => routeMemory(root, routeInput),
     write: (path, input) => writeMemory(root, path, input),

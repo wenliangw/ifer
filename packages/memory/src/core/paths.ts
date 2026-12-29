@@ -86,8 +86,8 @@ export function parseMemoryPrefix(prefix: string): readonly string[] | undefined
   return segments
 }
 
-/** Parses an overview folder path, defaulting to the scenarios root. */
-export function parseMemoryOverviewPath(path?: string): readonly string[] | undefined {
+/** Parses a folder path for directory listing, defaulting to the scenarios root. */
+export function parseMemoryListingPath(path?: string): readonly string[] | undefined {
   const value = path ?? MEMORY_SCENARIOS_DIRECTORY
   const segments = value.split('/')
   if (segments[0] !== MEMORY_SCENARIOS_DIRECTORY) {

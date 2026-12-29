@@ -177,7 +177,7 @@ writes logs.
 File-backed memory tree. A leaf is one Markdown file at
 `scenarios/<scenario>/<kind>/<area...>.md`; the path is its identity, and `scenario` / `kind`
 are derived from that path. Folders are pure scope containers with no summaries or metadata.
-The package exposes overview/read/list/check/search/route plus write/update/split; the
+The package exposes ls/read/list/check/search/route plus write/update/split; the
 dedicated memory pipeline lives in `@ifer-ai/memory-pipeline`.
 
 ```ts
@@ -215,7 +215,7 @@ Splitting a leaf evolves its file into a folder of smaller leaves, so scope gets
 path depth (for example `code-development-norms.md` becomes a folder containing
 `component-development-norms.md` and siblings).
 
-`overview(path?)` lists immediate child folders and leaf summaries (without bodies) for a
+`ls(path?)` lists immediate child folders and leaf summaries (without bodies) for a
 folder path; omitted, it lists the scenario level. `search(query, { scenario, prefix?,
 kinds?, statuses?, caseSensitive?, limit? })` performs
 literal matching over the path description, body and `when`, scoped to one scenario and an
