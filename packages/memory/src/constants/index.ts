@@ -1,5 +1,11 @@
 export { MEMORY_CODE } from './codes.ts'
 export { MEMORY_KINDS } from './kinds.ts'
+export { MEMORY_TOOL_DEFINITIONS } from './tool-definitions.ts'
+export {
+  MEMORY_READ_TOOL_NAMES,
+  MEMORY_TOOL_NAMES,
+  MEMORY_WRITE_TOOL_NAMES,
+} from './tools.ts'
 export {
   MEMORY_AUTHORS,
   MEMORY_ENFORCEMENTS,

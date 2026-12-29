@@ -22,6 +22,19 @@ export type { MemoryRouteInput } from './route.ts'
 export type { MemorySearchOptions } from './search.ts'
 export type { MemorySource } from './source.ts'
 export type {
+  MemoryLsToolArguments,
+  MemoryReadToolArguments,
+  MemorySearchToolArguments,
+  MemorySplitToolArguments,
+  MemoryToolDefinition,
+  MemoryToolName,
+  MemoryToolResult,
+  MemoryToolset,
+  MemoryToolsetOptions,
+  MemoryUpdateToolArguments,
+  MemoryWriteToolArguments,
+} from './tools.ts'
+export type {
   MemoryAuthor,
   MemoryEnforcement,
   MemoryKind,
