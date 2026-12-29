@@ -4,7 +4,7 @@ import type { LLMCode } from '../types/codes.ts'
 import type { ModelResolution } from '../types/config.ts'
 import type { LLMHttpRequest, LLMRequest, LLMStreamOptions } from '../types/request.ts'
 import { claudeChunksOf, claudeRequestOf } from '../request/claude.ts'
-import { errorChunk, messageOf } from '../errors/errors.ts'
+import { errorChunk, messageOf } from '../utils/errors.ts'
 import { openAIChunksOf, openAIRequestOf } from '../request/openai.ts'
 import { readSse } from './sse.ts'
 
