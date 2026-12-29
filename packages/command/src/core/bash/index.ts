@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process'
 import { BASH_EXECUTABLE, BASH_TIMEOUT_MS, COMMAND_CODE } from '../../constants/index.ts'
 import type { CommandCode, CommandExecuteOptions, CommandResult } from '../../types/index.ts'
-import { messageOf, successResult, toolFailure } from '../../utils/index.ts'
+import { messageOf, buildSuccessResult, buildToolFailureResult } from '../../utils/index.ts'
 
 /** Runs the `bash` command and returns the raw exit code, stdout and stderr. */
 export function runBash(
@@ -35,7 +35,7 @@ export function runBash(
       resolve(result)
     }
     const failure = (code: CommandCode, reason: string): CommandResult => {
-      return toolFailure(code, reason, { stdout, stderr })
+      return buildToolFailureResult(code, reason, { stdout, stderr })
     }
     const stopped = (): boolean => {
       if (external?.aborted === true) {
@@ -95,7 +95,7 @@ export function runBash(
         finish(failure(COMMAND_CODE.EXEC_FAILED, reason))
         return
       }
-      finish(successResult({ exitCode: code, stdout, stderr }))
+      finish(buildSuccessResult({ exitCode: code, stdout, stderr }))
     })
   })
 }

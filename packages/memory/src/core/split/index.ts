@@ -6,7 +6,7 @@ import type {
   MemorySplitChild,
   MemorySplitOptions,
 } from '../../types/index.ts'
-import { failureResult, messageOf, sha256, successResult } from '../../utils/index.ts'
+import { buildFailureResult, messageOf, sha256, buildSuccessResult } from '../../utils/index.ts'
 import { writeFileAtomic } from '../atomic.ts'
 import { serializeMemoryFile } from '../format.ts'
 import { memoryAbsolutePath, parseMemoryPath } from '../paths.ts'
@@ -42,26 +42,26 @@ export async function splitMemory(
 ): Promise<MemoryResult<readonly MemoryLeaf[]>> {
   const pathInfo = parseMemoryPath(path)
   if (pathInfo === undefined) {
-    return failureResult<readonly MemoryLeaf[]>(
+    return buildFailureResult<readonly MemoryLeaf[]>(
       MEMORY_CODE.INVALID_PATH,
       `invalid memory path: ${path}`,
     )
   }
   const problem = childProblem(children)
   if (problem !== undefined) {
-    return failureResult<readonly MemoryLeaf[]>(MEMORY_CODE.INVALID_INPUT, problem)
+    return buildFailureResult<readonly MemoryLeaf[]>(MEMORY_CODE.INVALID_INPUT, problem)
   }
   const folderRelative = pathInfo.path.slice(0, -MEMORY_RECORD_EXTENSION.length)
   const folderAbsolute = memoryAbsolutePath(root, folderRelative)
   try {
     await stat(folderAbsolute)
-    return failureResult<readonly MemoryLeaf[]>(
+    return buildFailureResult<readonly MemoryLeaf[]>(
       MEMORY_CODE.ALREADY_EXISTS,
       `memory folder ${folderRelative} already exists`,
     )
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
-      return failureResult<readonly MemoryLeaf[]>(MEMORY_CODE.WRITE_FAILED, messageOf(error))
+      return buildFailureResult<readonly MemoryLeaf[]>(MEMORY_CODE.WRITE_FAILED, messageOf(error))
     }
   }
   const existing = await readMemory(root, path)
@@ -69,7 +69,7 @@ export async function splitMemory(
     return existing
   }
   if (existing.data.fingerprint !== options.expectedFingerprint) {
-    return failureResult<readonly MemoryLeaf[]>(
+    return buildFailureResult<readonly MemoryLeaf[]>(
       MEMORY_CODE.CONFLICT,
       'fingerprint does not match the current file',
     )
@@ -106,12 +106,12 @@ export async function splitMemory(
     await mkdir(folderAbsolute)
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === 'EEXIST') {
-      return failureResult<readonly MemoryLeaf[]>(
+      return buildFailureResult<readonly MemoryLeaf[]>(
         MEMORY_CODE.ALREADY_EXISTS,
         `memory folder ${folderRelative} already exists`,
       )
     }
-    return failureResult<readonly MemoryLeaf[]>(MEMORY_CODE.WRITE_FAILED, messageOf(error))
+    return buildFailureResult<readonly MemoryLeaf[]>(MEMORY_CODE.WRITE_FAILED, messageOf(error))
   }
   try {
     for (const write of writes) {
@@ -119,13 +119,13 @@ export async function splitMemory(
     }
   } catch (error) {
     await removeFolder(folderAbsolute)
-    return failureResult<readonly MemoryLeaf[]>(MEMORY_CODE.WRITE_FAILED, messageOf(error))
+    return buildFailureResult<readonly MemoryLeaf[]>(MEMORY_CODE.WRITE_FAILED, messageOf(error))
   }
   try {
     await rm(memoryAbsolutePath(root, path))
   } catch (error) {
     await removeFolder(folderAbsolute)
-    return failureResult<readonly MemoryLeaf[]>(MEMORY_CODE.WRITE_FAILED, messageOf(error))
+    return buildFailureResult<readonly MemoryLeaf[]>(MEMORY_CODE.WRITE_FAILED, messageOf(error))
   }
-  return successResult(writes.map((write) => write.leaf))
+  return buildSuccessResult(writes.map((write) => write.leaf))
 }

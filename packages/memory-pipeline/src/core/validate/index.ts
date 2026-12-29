@@ -13,7 +13,7 @@ import type {
   MemoryPipelineResult,
   MemoryPlan,
 } from '../../types/index.ts'
-import { failureResult, isRecord, messageOf, successResult } from '../../utils/index.ts'
+import { buildFailureResult, isRecord, messageOf, buildSuccessResult } from '../../utils/index.ts'
 import { parseJsonObject } from '../format.ts'
 
 function fail(reason: string): never {
@@ -107,9 +107,9 @@ export function parseDraft(text: string): MemoryPipelineResult<MemoryDraft> {
     const when = raw['when'] === undefined ? [] : asStringArray(raw['when'], 'when')
     const applies = raw['applies'] === undefined ? {} : asApplies(raw['applies'])
     const body = asString(raw['body'], 'body')
-    return successResult({ kind, area, leaf, when, applies, body })
+    return buildSuccessResult({ kind, area, leaf, when, applies, body })
   } catch (error) {
-    return failureResult(MEMORY_PIPELINE_CODE.INVALID_DRAFT, messageOf(error))
+    return buildFailureResult(MEMORY_PIPELINE_CODE.INVALID_DRAFT, messageOf(error))
   }
 }
 
@@ -120,15 +120,15 @@ export function parsePlan(text: string): MemoryPipelineResult<MemoryPlan> {
     const action = asString(raw['action'], 'action')
     const reason = typeof raw['reason'] === 'string' ? raw['reason'] : ''
     if (action === 'skip') {
-      return successResult({ action: 'skip', reason })
+      return buildSuccessResult({ action: 'skip', reason })
     }
     const path = asString(raw['path'], 'path')
     if (action === 'write') {
-      return successResult({ action: 'write', reason, path, input: asWriteInput(raw['input']) })
+      return buildSuccessResult({ action: 'write', reason, path, input: asWriteInput(raw['input']) })
     }
     if (action === 'update') {
       const expectedFingerprint = asString(raw['expectedFingerprint'], 'expectedFingerprint')
-      return successResult({
+      return buildSuccessResult({
         action: 'update',
         reason,
         path,
@@ -152,10 +152,10 @@ export function parsePlan(text: string): MemoryPipelineResult<MemoryPlan> {
       if (children.length < 2) {
         fail('split requires at least two children')
       }
-      return successResult({ action: 'split', reason, path, children, expectedFingerprint })
+      return buildSuccessResult({ action: 'split', reason, path, children, expectedFingerprint })
     }
     fail(`unknown action: ${action}`)
   } catch (error) {
-    return failureResult(MEMORY_PIPELINE_CODE.INVALID_PLAN, messageOf(error))
+    return buildFailureResult(MEMORY_PIPELINE_CODE.INVALID_PLAN, messageOf(error))
   }
 }

@@ -5,7 +5,7 @@ import type {
   MemoryUpdateInput,
   MemoryUpdateOptions,
 } from '../../types/index.ts'
-import { failureResult, messageOf, successResult, sha256 } from '../../utils/index.ts'
+import { buildFailureResult, messageOf, buildSuccessResult, sha256 } from '../../utils/index.ts'
 import { writeFileAtomic } from '../atomic.ts'
 import { serializeMemoryFile } from '../format.ts'
 import { memoryAbsolutePath } from '../paths.ts'
@@ -23,7 +23,7 @@ export async function updateMemory(
     return existing
   }
   if (existing.data.fingerprint !== options.expectedFingerprint) {
-    return failureResult<MemoryLeaf>(
+    return buildFailureResult<MemoryLeaf>(
       MEMORY_CODE.CONFLICT,
       'fingerprint does not match the current file',
     )
@@ -47,7 +47,7 @@ export async function updateMemory(
   try {
     await writeFileAtomic(memoryAbsolutePath(root, path), text)
   } catch (error) {
-    return failureResult<MemoryLeaf>(MEMORY_CODE.WRITE_FAILED, messageOf(error))
+    return buildFailureResult<MemoryLeaf>(MEMORY_CODE.WRITE_FAILED, messageOf(error))
   }
-  return successResult({ ...updated, fingerprint })
+  return buildSuccessResult({ ...updated, fingerprint })
 }

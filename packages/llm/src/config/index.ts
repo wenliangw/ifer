@@ -2,7 +2,7 @@ import type { Config } from '@ifer-ai/config'
 import { LLM_CODE } from '../constants/index.ts'
 import { LLM_ACTIVE_KEY, LLM_CONFIG_SECTION } from '../constants/index.ts'
 import { recordOf } from '../utils/index.ts'
-import { failureResult, successResult } from '../utils/index.ts'
+import { buildFailureResult, buildSuccessResult } from '../utils/index.ts'
 import type {
   LLMConfig,
   LLMModelConfig,
@@ -171,21 +171,21 @@ export function activeModelInfoOf(
 export function setActiveModel(config: Config, modelId: string): LLMResult<LLMModelInfo> {
   const resolution = readModelCatalog(config)
   if (!resolution.ok) {
-    return failureResult<LLMModelInfo>(LLM_CODE.INVALID_CONFIG, resolution.reason)
+    return buildFailureResult<LLMModelInfo>(LLM_CODE.INVALID_CONFIG, resolution.reason)
   }
   const model = resolution.models.get(modelId)
   if (model === undefined) {
-    return failureResult<LLMModelInfo>(
+    return buildFailureResult<LLMModelInfo>(
       LLM_CODE.INVALID_REQUEST,
       `model ${modelId} is not configured`,
     )
   }
   const written = config.write(LLM_ACTIVE_KEY, modelId)
   if (!written.success) {
-    return failureResult<LLMModelInfo>(
+    return buildFailureResult<LLMModelInfo>(
       LLM_CODE.CONFIG_WRITE_FAILED,
       written.reason ?? written.code,
     )
   }
-  return successResult(modelInfoOf(modelId, model, modelId))
+  return buildSuccessResult(modelInfoOf(modelId, model, modelId))
 }

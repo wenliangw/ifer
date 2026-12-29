@@ -1,6 +1,6 @@
 import { MEMORY_CODE } from '../../constants/index.ts'
 import type { MemoryLeaf, MemoryResult } from '../../types/index.ts'
-import { failureResult, messageOf, successResult } from '../../utils/index.ts'
+import { buildFailureResult, messageOf, buildSuccessResult } from '../../utils/index.ts'
 import { parseMemoryPrefix, scanMemoryFiles } from '../paths.ts'
 import { readMemory } from '../read/index.ts'
 
@@ -13,7 +13,7 @@ export async function listMemory(
   if (prefix !== undefined) {
     segments = parseMemoryPrefix(prefix)
     if (segments === undefined) {
-      return failureResult<readonly MemoryLeaf[]>(
+      return buildFailureResult<readonly MemoryLeaf[]>(
         MEMORY_CODE.INVALID_PATH,
         `invalid memory prefix: ${prefix}`,
       )
@@ -29,8 +29,8 @@ export async function listMemory(
       }
     }
     leaves.sort((left, right) => left.path.localeCompare(right.path))
-    return successResult(leaves)
+    return buildSuccessResult(leaves)
   } catch (error) {
-    return failureResult<readonly MemoryLeaf[]>(MEMORY_CODE.READ_FAILED, messageOf(error))
+    return buildFailureResult<readonly MemoryLeaf[]>(MEMORY_CODE.READ_FAILED, messageOf(error))
   }
 }

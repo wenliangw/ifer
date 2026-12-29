@@ -1,6 +1,6 @@
 import { MEMORY_CODE } from '../../constants/index.ts'
 import type { MemoryLeaf, MemoryResult, MemorySearchOptions } from '../../types/index.ts'
-import { failureResult, successResult } from '../../utils/index.ts'
+import { buildFailureResult, buildSuccessResult } from '../../utils/index.ts'
 import { listMemory } from '../list/index.ts'
 import { memoryScopePrefix } from '../scope.ts'
 
@@ -16,25 +16,25 @@ export async function searchMemory(
 ): Promise<MemoryResult<readonly MemoryLeaf[]>> {
   const trimmed = query.trim()
   if (trimmed.length === 0) {
-    return failureResult<readonly MemoryLeaf[]>(MEMORY_CODE.INVALID_INPUT, 'query must be non-empty')
+    return buildFailureResult<readonly MemoryLeaf[]>(MEMORY_CODE.INVALID_INPUT, 'query must be non-empty')
   }
   const prefix = memoryScopePrefix(options.scenario, options.prefix)
   if (prefix === undefined) {
-    return failureResult<readonly MemoryLeaf[]>(
+    return buildFailureResult<readonly MemoryLeaf[]>(
       MEMORY_CODE.INVALID_INPUT,
       'invalid scenario or prefix',
     )
   }
   const limit = options.limit
   if (limit !== undefined && (!Number.isInteger(limit) || limit < 0)) {
-    return failureResult<readonly MemoryLeaf[]>(
+    return buildFailureResult<readonly MemoryLeaf[]>(
       MEMORY_CODE.INVALID_INPUT,
       'limit must be a non-negative integer',
     )
   }
   const listed = await listMemory(root, prefix)
   if (!listed.success) {
-    return failureResult<readonly MemoryLeaf[]>(listed.code, listed.reason)
+    return buildFailureResult<readonly MemoryLeaf[]>(listed.code, listed.reason)
   }
   const needle = options.caseSensitive === true ? trimmed : trimmed.toLowerCase()
   const leaves = listed.data
@@ -55,5 +55,5 @@ export async function searchMemory(
       })
     })
     .sort((left, right) => left.path.localeCompare(right.path))
-  return successResult(limit === undefined ? leaves : leaves.slice(0, limit))
+  return buildSuccessResult(limit === undefined ? leaves : leaves.slice(0, limit))
 }

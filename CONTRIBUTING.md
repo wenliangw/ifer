@@ -37,6 +37,9 @@ If `git config --get core.hooksPath` is empty (for example after a manual reset)
   (runtime values first, then types).
 - Public capabilities live on instances (for example `config.get`); internal helpers are
   not exported.
+- Result constructors are named with a verb prefix: `buildSuccessResult`, `buildFailureResult`
+  (and `build*FailureResult` for specialized failures). Avoid bare names such as
+  `successResult` or `failureResult`.
 - A package never produces user-facing prose. Failures carry a stable `UPPER_SNAKE_CASE`
   code plus structured data; wording, translation and authorization belong to the host.
 - Comments state facts only — compiler or library behavior, external constraints, contract

@@ -8,7 +8,7 @@ import {
   SKILLS_ASSETS_ROOT,
 } from '../../constants/index.ts'
 import type { Skill, SkillResult, SkillRule } from '../../types/index.ts'
-import { failureResult, messageOf, successResult } from '../../utils/index.ts'
+import { buildFailureResult, messageOf, buildSuccessResult } from '../../utils/index.ts'
 import { parseSkillDocument } from '../format.ts'
 
 async function collectRules(
@@ -44,26 +44,26 @@ async function collectRules(
 /** Reads one built-in skill and its rule documents. */
 export async function readSkill(name: string): Promise<SkillResult<Skill>> {
   if (!(BUILTIN_SKILL_NAMES as readonly string[]).includes(name)) {
-    return failureResult<Skill>(SKILL_CODE.NOT_FOUND, `skill ${name} was not found`)
+    return buildFailureResult<Skill>(SKILL_CODE.NOT_FOUND, `skill ${name} was not found`)
   }
   const folder = join(SKILLS_ASSETS_ROOT, name)
   let text: string
   try {
     text = await readFile(join(folder, SKILL_FILE_NAME), 'utf8')
   } catch (error) {
-    return failureResult<Skill>(SKILL_CODE.READ_FAILED, messageOf(error))
+    return buildFailureResult<Skill>(SKILL_CODE.READ_FAILED, messageOf(error))
   }
   const parsed = parseSkillDocument(text, name)
   if (!parsed.ok) {
-    return failureResult<Skill>(SKILL_CODE.INVALID, parsed.reason)
+    return buildFailureResult<Skill>(SKILL_CODE.INVALID, parsed.reason)
   }
   const rules: SkillRule[] = []
   try {
     await collectRules(join(folder, SKILL_RULES_DIRECTORY), SKILL_RULES_DIRECTORY, rules)
   } catch (error) {
-    return failureResult<Skill>(SKILL_CODE.READ_FAILED, messageOf(error))
+    return buildFailureResult<Skill>(SKILL_CODE.READ_FAILED, messageOf(error))
   }
-  return successResult({
+  return buildSuccessResult({
     name,
     description: parsed.description,
     source: 'builtin',

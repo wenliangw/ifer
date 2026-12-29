@@ -1,7 +1,7 @@
 import { stat } from 'node:fs/promises'
 import { MEMORY_CODE } from '../../constants/index.ts'
 import type { MemoryLeaf, MemoryResult, MemoryWriteInput } from '../../types/index.ts'
-import { failureResult, messageOf, sha256, successResult } from '../../utils/index.ts'
+import { buildFailureResult, messageOf, sha256, buildSuccessResult } from '../../utils/index.ts'
 import { writeFileAtomic } from '../atomic.ts'
 import { serializeMemoryFile } from '../format.ts'
 import { memoryAbsolutePath, parseMemoryPath } from '../paths.ts'
@@ -14,18 +14,18 @@ export async function writeMemory(
 ): Promise<MemoryResult<MemoryLeaf>> {
   const pathInfo = parseMemoryPath(path)
   if (pathInfo === undefined) {
-    return failureResult<MemoryLeaf>(MEMORY_CODE.INVALID_PATH, `invalid memory path: ${path}`)
+    return buildFailureResult<MemoryLeaf>(MEMORY_CODE.INVALID_PATH, `invalid memory path: ${path}`)
   }
   const file = memoryAbsolutePath(root, path)
   try {
     await stat(file)
-    return failureResult<MemoryLeaf>(
+    return buildFailureResult<MemoryLeaf>(
       MEMORY_CODE.ALREADY_EXISTS,
       `memory ${path} already exists`,
     )
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
-      return failureResult<MemoryLeaf>(MEMORY_CODE.WRITE_FAILED, messageOf(error))
+      return buildFailureResult<MemoryLeaf>(MEMORY_CODE.WRITE_FAILED, messageOf(error))
     }
   }
   const now = new Date().toISOString()
@@ -51,7 +51,7 @@ export async function writeMemory(
   try {
     await writeFileAtomic(file, text)
   } catch (error) {
-    return failureResult<MemoryLeaf>(MEMORY_CODE.WRITE_FAILED, messageOf(error))
+    return buildFailureResult<MemoryLeaf>(MEMORY_CODE.WRITE_FAILED, messageOf(error))
   }
-  return successResult({ ...leaf, fingerprint })
+  return buildSuccessResult({ ...leaf, fingerprint })
 }

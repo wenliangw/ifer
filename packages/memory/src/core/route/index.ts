@@ -1,6 +1,6 @@
 import { MEMORY_CODE, MEMORY_ENFORCEMENTS } from '../../constants/index.ts'
 import type { MemoryLeaf, MemoryResult, MemoryRouteInput } from '../../types/index.ts'
-import { failureResult, successResult } from '../../utils/index.ts'
+import { buildFailureResult, buildSuccessResult } from '../../utils/index.ts'
 import { listMemory } from '../list/index.ts'
 import { memoryScopePrefix } from '../scope.ts'
 
@@ -40,33 +40,33 @@ export async function routeMemory(
   input: MemoryRouteInput,
 ): Promise<MemoryResult<readonly MemoryLeaf[]>> {
   if (typeof input.scenario !== 'string' || input.scenario.length === 0) {
-    return failureResult<readonly MemoryLeaf[]>(
+    return buildFailureResult<readonly MemoryLeaf[]>(
       MEMORY_CODE.INVALID_INPUT,
       'scenario must be a non-empty string',
     )
   }
   if (typeof input.node.kind !== 'string' || input.node.kind.length === 0) {
-    return failureResult<readonly MemoryLeaf[]>(
+    return buildFailureResult<readonly MemoryLeaf[]>(
       MEMORY_CODE.INVALID_INPUT,
       'node.kind must be a non-empty string',
     )
   }
   if (input.node.tags !== undefined && !Array.isArray(input.node.tags)) {
-    return failureResult<readonly MemoryLeaf[]>(
+    return buildFailureResult<readonly MemoryLeaf[]>(
       MEMORY_CODE.INVALID_INPUT,
       'node.tags must be an array of strings',
     )
   }
   const prefix = memoryScopePrefix(input.scenario, input.prefix)
   if (prefix === undefined) {
-    return failureResult<readonly MemoryLeaf[]>(
+    return buildFailureResult<readonly MemoryLeaf[]>(
       MEMORY_CODE.INVALID_INPUT,
       'invalid scenario or prefix',
     )
   }
   const listed = await listMemory(root, prefix)
   if (!listed.success) {
-    return failureResult<readonly MemoryLeaf[]>(listed.code, listed.reason)
+    return buildFailureResult<readonly MemoryLeaf[]>(listed.code, listed.reason)
   }
   const tags = new Set(input.node.tags ?? [])
   const leaves = listed.data
@@ -89,5 +89,5 @@ export async function routeMemory(
       }
       return left.path.localeCompare(right.path)
     })
-  return successResult(leaves)
+  return buildSuccessResult(leaves)
 }

@@ -6,7 +6,7 @@ import type {
   MemoryPipelineOutcome,
   MemoryPipelineResult,
 } from '../../types/index.ts'
-import { failureResult } from '../../utils/index.ts'
+import { buildFailureResult } from '../../utils/index.ts'
 import { applyPlan } from '../apply/index.ts'
 import { loadLocalTree } from '../context/index.ts'
 import { completeModel } from '../model/index.ts'
@@ -25,18 +25,18 @@ export async function processCandidate(
   input: MemoryPipelineInput,
 ): Promise<MemoryPipelineResult<MemoryPipelineOutcome>> {
   if (typeof input.scenario !== 'string' || input.scenario.trim().length === 0) {
-    return failureResult(MEMORY_PIPELINE_CODE.INVALID_INPUT, 'scenario must be a non-empty string')
+    return buildFailureResult(MEMORY_PIPELINE_CODE.INVALID_INPUT, 'scenario must be a non-empty string')
   }
   if (typeof input.candidate !== 'string' || input.candidate.trim().length === 0) {
-    return failureResult(MEMORY_PIPELINE_CODE.INVALID_INPUT, 'candidate must be a non-empty string')
+    return buildFailureResult(MEMORY_PIPELINE_CODE.INVALID_INPUT, 'candidate must be a non-empty string')
   }
   if (!hasSource(input.source)) {
-    return failureResult(MEMORY_PIPELINE_CODE.INVALID_INPUT, 'source must provide a traceable anchor')
+    return buildFailureResult(MEMORY_PIPELINE_CODE.INVALID_INPUT, 'source must provide a traceable anchor')
   }
   const skillName = options.skillName ?? DEFAULT_MEMORY_SKILL_NAME
   const skillResult = await options.skills.read(skillName)
   if (!skillResult.success) {
-    return failureResult(
+    return buildFailureResult(
       MEMORY_PIPELINE_CODE.SKILL_FAILED,
       `${skillResult.code}: ${skillResult.reason ?? 'skill was not found'}`,
     )
@@ -46,7 +46,7 @@ export async function processCandidate(
   const evolution = ruleContent(skill, 'evolution')
   const examples = ruleContent(skill, 'examples')
   if (writing === undefined || evolution === undefined || examples === undefined) {
-    return failureResult(
+    return buildFailureResult(
       MEMORY_PIPELINE_CODE.SKILL_FAILED,
       `${skillName} is missing required rule documents`,
     )
@@ -56,15 +56,15 @@ export async function processCandidate(
     buildDraftMessages(skill, writing, input),
   )
   if (!draftText.ok) {
-    return failureResult(MEMORY_PIPELINE_CODE.LLM_FAILED, draftText.reason)
+    return buildFailureResult(MEMORY_PIPELINE_CODE.LLM_FAILED, draftText.reason)
   }
   const draftResult = parseDraft(draftText.text)
   if (!draftResult.success) {
-    return failureResult(draftResult.code, draftResult.reason)
+    return buildFailureResult(draftResult.code, draftResult.reason)
   }
   const contextResult = await loadLocalTree(options.memory, input.scenario, draftResult.data)
   if (!contextResult.success) {
-    return failureResult(contextResult.code, contextResult.reason)
+    return buildFailureResult(contextResult.code, contextResult.reason)
   }
   const planText = await completeModel(
     options.llm,
@@ -79,11 +79,11 @@ export async function processCandidate(
     ),
   )
   if (!planText.ok) {
-    return failureResult(MEMORY_PIPELINE_CODE.LLM_FAILED, planText.reason)
+    return buildFailureResult(MEMORY_PIPELINE_CODE.LLM_FAILED, planText.reason)
   }
   const planResult = parsePlan(planText.text)
   if (!planResult.success) {
-    return failureResult(planResult.code, planResult.reason)
+    return buildFailureResult(planResult.code, planResult.reason)
   }
   return applyPlan(options.memory, input, contextResult.data, planResult.data)
 }

@@ -7,14 +7,14 @@ import type {
   MemoryPipelineResult,
   MemoryPlan,
 } from '../../types/index.ts'
-import { failureResult, successResult } from '../../utils/index.ts'
+import { buildFailureResult, buildSuccessResult } from '../../utils/index.ts'
 
-function invalidPlan(reason: string): MemoryPipelineResult<MemoryPipelineOutcome> {
-  return failureResult(MEMORY_PIPELINE_CODE.INVALID_PLAN, reason)
+function buildInvalidPlanResult(reason: string): MemoryPipelineResult<MemoryPipelineOutcome> {
+  return buildFailureResult(MEMORY_PIPELINE_CODE.INVALID_PLAN, reason)
 }
 
-function memoryFailure(code: string, reason: string | undefined): MemoryPipelineResult<MemoryPipelineOutcome> {
-  return failureResult(
+function buildMemoryFailureResult(code: string, reason: string | undefined): MemoryPipelineResult<MemoryPipelineOutcome> {
+  return buildFailureResult(
     MEMORY_PIPELINE_CODE.MEMORY_FAILED,
     reason === undefined ? code : `${code}: ${reason}`,
   )
@@ -28,7 +28,7 @@ export async function applyPlan(
   plan: MemoryPlan,
 ): Promise<MemoryPipelineResult<MemoryPipelineOutcome>> {
   if (plan.action === 'skip') {
-    return successResult({ action: 'skip', reason: plan.reason, leaves: [] })
+    return buildSuccessResult({ action: 'skip', reason: plan.reason, leaves: [] })
   }
   const localLeaves = new Map<string, MemoryLeaf>()
   if (context.leaf !== undefined) {
@@ -39,43 +39,43 @@ export async function applyPlan(
   }
   if (plan.action === 'write') {
     if (context.leaf !== undefined || localLeaves.has(plan.path)) {
-      return invalidPlan('write target already exists; use update or split')
+      return buildInvalidPlanResult('write target already exists; use update or split')
     }
     const underFolder = plan.path.startsWith(`${context.targetFolder}/`)
     if (context.children.length > 0) {
       if (!underFolder) {
-        return invalidPlan('target folder exists; write must target a new child leaf')
+        return buildInvalidPlanResult('target folder exists; write must target a new child leaf')
       }
     } else if (plan.path !== context.targetPath && !underFolder) {
-      return invalidPlan('write path must be the target leaf or under the target folder')
+      return buildInvalidPlanResult('write path must be the target leaf or under the target folder')
     }
     const result = await memory.write(plan.path, { ...plan.input, source: input.source })
     if (!result.success) {
-      return memoryFailure(result.code, result.reason)
+      return buildMemoryFailureResult(result.code, result.reason)
     }
-    return successResult({ action: 'write', reason: plan.reason, leaves: [result.data] })
+    return buildSuccessResult({ action: 'write', reason: plan.reason, leaves: [result.data] })
   }
   const target = localLeaves.get(plan.path)
   if (target === undefined) {
-    return invalidPlan('update/split path is not a leaf in the local tree')
+    return buildInvalidPlanResult('update/split path is not a leaf in the local tree')
   }
   if (target.fingerprint !== plan.expectedFingerprint) {
-    return invalidPlan('expectedFingerprint does not match the local leaf')
+    return buildInvalidPlanResult('expectedFingerprint does not match the local leaf')
   }
   if (plan.action === 'update') {
     const result = await memory.update(plan.path, plan.patch, {
       expectedFingerprint: plan.expectedFingerprint,
     })
     if (!result.success) {
-      return memoryFailure(result.code, result.reason)
+      return buildMemoryFailureResult(result.code, result.reason)
     }
-    return successResult({ action: 'update', reason: plan.reason, leaves: [result.data] })
+    return buildSuccessResult({ action: 'update', reason: plan.reason, leaves: [result.data] })
   }
   const result = await memory.split(plan.path, plan.children, {
     expectedFingerprint: plan.expectedFingerprint,
   })
   if (!result.success) {
-    return memoryFailure(result.code, result.reason)
+    return buildMemoryFailureResult(result.code, result.reason)
   }
-  return successResult({ action: 'split', reason: plan.reason, leaves: result.data })
+  return buildSuccessResult({ action: 'split', reason: plan.reason, leaves: result.data })
 }

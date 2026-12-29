@@ -12,7 +12,7 @@ import type {
   MemoryOverviewLeaf,
   MemoryResult,
 } from '../../types/index.ts'
-import { failureResult, messageOf, successResult } from '../../utils/index.ts'
+import { buildFailureResult, messageOf, buildSuccessResult } from '../../utils/index.ts'
 import { parseMemoryListingPath, parseMemoryPath } from '../paths.ts'
 import { readMemory } from '../read/index.ts'
 
@@ -23,7 +23,7 @@ export async function lsMemory(
 ): Promise<MemoryResult<MemoryOverview>> {
   const segments = parseMemoryListingPath(path)
   if (segments === undefined) {
-    return failureResult<MemoryOverview>(
+    return buildFailureResult<MemoryOverview>(
       MEMORY_CODE.INVALID_PATH,
       `invalid memory path: ${path ?? ''}`,
     )
@@ -34,9 +34,9 @@ export async function lsMemory(
     entries = await readdir(join(root, ...segments), { withFileTypes: true })
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
-      return successResult({ path: listingPath, folders: [], leaves: [] })
+      return buildSuccessResult({ path: listingPath, folders: [], leaves: [] })
     }
-    return failureResult<MemoryOverview>(MEMORY_CODE.READ_FAILED, messageOf(error))
+    return buildFailureResult<MemoryOverview>(MEMORY_CODE.READ_FAILED, messageOf(error))
   }
   const folders: MemoryOverviewFolder[] = []
   const leaves: MemoryOverviewLeaf[] = []
@@ -79,5 +79,5 @@ export async function lsMemory(
   }
   folders.sort((left, right) => left.name.localeCompare(right.name))
   leaves.sort((left, right) => left.path.localeCompare(right.path))
-  return successResult({ path: listingPath, folders, leaves })
+  return buildSuccessResult({ path: listingPath, folders, leaves })
 }
