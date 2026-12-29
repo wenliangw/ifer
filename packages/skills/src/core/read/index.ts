@@ -5,7 +5,7 @@ import {
   SKILL_CODE,
   SKILL_FILE_NAME,
   SKILL_RULES_DIRECTORY,
-  SKILLS_BUILTINS_ROOT,
+  SKILLS_ASSETS_ROOT,
 } from '../../constants/index.ts'
 import type { Skill, SkillResult, SkillRule } from '../../types/index.ts'
 import { failureResult, messageOf, successResult } from '../../utils/index.ts'
@@ -46,7 +46,7 @@ export async function readSkill(name: string): Promise<SkillResult<Skill>> {
   if (!(BUILTIN_SKILL_NAMES as readonly string[]).includes(name)) {
     return failureResult<Skill>(SKILL_CODE.NOT_FOUND, `skill ${name} was not found`)
   }
-  const folder = join(SKILLS_BUILTINS_ROOT, name)
+  const folder = join(SKILLS_ASSETS_ROOT, name)
   let text: string
   try {
     text = await readFile(join(folder, SKILL_FILE_NAME), 'utf8')

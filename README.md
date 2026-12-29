@@ -241,7 +241,7 @@ if (skill.success) {
 | [Roadmap schema](docs/roadmap-schema.md) | Nodes, `done_when`, handoff, failure classification |
 | [Runtime and UI](docs/runtime-and-ui.md) | Command/event surfaces, transports, host forms |
 | [Tech stack](docs/tech-stack.md) | Runtime, framework, sandbox, dependency budget |
-| [Memory curator skill](packages/skills/builtins/memory-curator/SKILL.md) | How the memory pipeline distils and evolves memory |
+| [Memory curator skill](packages/skills/assets/memory-curator/SKILL.md) | How the memory pipeline distils and evolves memory |
 
 The design docs are in Chinese; the code, comments and commit messages are in English.
 
