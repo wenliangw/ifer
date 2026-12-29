@@ -64,19 +64,21 @@ export function parseMemoryPath(path: string): MemoryPathInfo | undefined {
 /** Parses a folder prefix under `scenarios/`, for scoped listing. */
 export function parseMemoryPrefix(prefix: string): readonly string[] | undefined {
   const segments = prefix.split('/')
-  if (segments.length < 3 || segments[0] !== MEMORY_SCENARIOS_DIRECTORY) {
+  if (segments.length < 2 || segments[0] !== MEMORY_SCENARIOS_DIRECTORY) {
     return undefined
   }
   const scenario = segments[1]
-  const kind = segments[2]
-  if (scenario === undefined || kind === undefined) {
+  if (scenario === undefined || !MEMORY_SLUG.test(scenario)) {
     return undefined
   }
-  if (!MEMORY_SLUG.test(scenario) || !MEMORY_SLUG.test(kind)) {
-    return undefined
-  }
-  if (!(MEMORY_KINDS as readonly string[]).includes(kind)) {
-    return undefined
+  if (segments.length >= 3) {
+    const kind = segments[2]
+    if (kind === undefined || !MEMORY_SLUG.test(kind)) {
+      return undefined
+    }
+    if (!(MEMORY_KINDS as readonly string[]).includes(kind)) {
+      return undefined
+    }
   }
   if (segments.slice(3).some((segment) => !MEMORY_SLUG.test(segment))) {
     return undefined

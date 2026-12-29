@@ -13,6 +13,8 @@ export type {
 } from './memory.ts'
 export type { MemoryPathInfo } from './path.ts'
 export type { MemoryResult } from './result.ts'
+export type { MemoryRouteInput } from './route.ts'
+export type { MemorySearchOptions } from './search.ts'
 export type { MemorySource } from './source.ts'
 export type {
   MemoryAuthor,

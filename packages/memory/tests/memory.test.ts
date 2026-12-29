@@ -402,4 +402,115 @@ applies:
     expect(invalid).toMatchObject({ success: false, code: MEMORY_CODE.INVALID_PATH })
   })
 
+
+  test('searches literals within one scenario and optional folder prefix', async () => {
+    const root = memoryRoot()
+    const memory = createMemory({ root })
+    const active = 'scenarios/code/taste/component-development-norms.md'
+    const retired = 'scenarios/code/taste/retired-component.md'
+    await memory.write(active, {
+      when: ['when writing components'],
+      body: 'Component boundaries use public interfaces.',
+    })
+    await memory.write(retired, { body: 'Component legacy rule.', status: 'retired' })
+    await memory.write('scenarios/code/wiki/project-facts.md', { body: 'The project uses pnpm.' })
+    await memory.write('scenarios/design/taste/component-development-norms.md', {
+      body: 'Component color tokens.',
+    })
+
+    expect(
+      leavesOf(await memory.search('component', { scenario: 'code' })).map((leaf) => leaf.path),
+    ).toEqual([active, retired].sort())
+    expect(
+      leavesOf(
+        await memory.search('component', { scenario: 'code', statuses: ['active'] }),
+      ).map((leaf) => leaf.path),
+    ).toEqual([active])
+    expect(
+      leavesOf(
+        await memory.search('component', {
+          scenario: 'code',
+          prefix: 'scenarios/code/taste',
+          limit: 1,
+        }),
+      ).map((leaf) => leaf.path),
+    ).toEqual([active])
+    expect(
+      leavesOf(
+        await memory.search('pnpm', {
+          scenario: 'code',
+          prefix: 'scenarios/code/taste',
+        }),
+      ),
+    ).toEqual([])
+
+    const invalid = await memory.search('component', { scenario: 'Bad' })
+    expect(invalid).toMatchObject({ success: false, code: MEMORY_CODE.INVALID_INPUT })
+  })
+
+  test('routes active leaves by scenario, node kind, tags, and priority', async () => {
+    const root = memoryRoot()
+    const memory = createMemory({ root })
+    const must = 'scenarios/code/taste/must-rule.md'
+    const should = 'scenarios/code/taste/should-rule.md'
+    const style = 'scenarios/code/taste/style-tag.md'
+    await memory.write(must, {
+      applies: { scenarios: ['code'], nodes: ['implement'], enforcement: 'must' },
+      body: 'must',
+    })
+    await memory.write(should, {
+      applies: { nodes: ['implement'], enforcement: 'should' },
+      body: 'should',
+    })
+    await memory.write(style, {
+      applies: { tags: ['style'], enforcement: 'info' },
+      body: 'style',
+    })
+    await memory.write('scenarios/code/taste/other-node.md', {
+      applies: { nodes: ['review'], enforcement: 'should' },
+      body: 'review',
+    })
+    await memory.write('scenarios/code/taste/wrong-scenario.md', {
+      applies: { scenarios: ['design'], nodes: ['implement'], enforcement: 'should' },
+      body: 'wrong scenario',
+    })
+    await memory.write('scenarios/code/taste/archived.md', {
+      applies: { nodes: ['implement'], enforcement: 'should' },
+      archive: true,
+      body: 'archived',
+    })
+    await memory.write('scenarios/code/taste/empty-applies.md', { applies: {}, body: 'empty' })
+    await memory.write('scenarios/design/taste/design-rule.md', {
+      applies: { nodes: ['implement'], enforcement: 'should' },
+      body: 'design',
+    })
+
+    expect(
+      leavesOf(
+        await memory.route({
+          scenario: 'code',
+          node: { kind: 'implement', tags: ['style'] },
+        }),
+      ).map((leaf) => leaf.path),
+    ).toEqual([must, should, style])
+    expect(
+      leavesOf(
+        await memory.route({
+          scenario: 'code',
+          prefix: 'scenarios/code/taste',
+          node: { kind: 'implement', tags: ['style'] },
+        }),
+      ).map((leaf) => leaf.path),
+    ).toEqual([must, should, style])
+    expect(
+      leavesOf(
+        await memory.route({
+          scenario: 'code',
+          prefix: 'scenarios/code/wiki',
+          node: { kind: 'implement' },
+        }),
+      ),
+    ).toEqual([])
+  })
+
 })

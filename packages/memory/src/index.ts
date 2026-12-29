@@ -3,8 +3,8 @@
  *
  * A leaf is one Markdown file at `scenarios/<scenario>/<kind>/<area...>.md`; the path is
  * its identity, and scenario/kind are derived from that path. Folders are pure scope
- * containers. This package exposes read, list, check, write, update and split; the memory
- * pipeline and scope-aware routing come in later slices.
+ * containers. This package exposes read, list, check, search, route, write, update and
+ * split; the dedicated memory pipeline lives in `@ifer-ai/memory-pipeline`.
  */
 
 export {
@@ -24,6 +24,8 @@ export type {
   MemoryLeaf,
   MemoryOptions,
   MemoryResult,
+  MemoryRouteInput,
+  MemorySearchOptions,
   MemorySource,
   MemorySplitChild,
   MemorySplitOptions,

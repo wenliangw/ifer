@@ -2,6 +2,8 @@ import type { MemoryApplies } from './applies.ts'
 import type { MemoryIssue } from './issue.ts'
 import type { MemoryLeaf } from './leaf.ts'
 import type { MemoryResult } from './result.ts'
+import type { MemoryRouteInput } from './route.ts'
+import type { MemorySearchOptions } from './search.ts'
 import type { MemorySource } from './source.ts'
 import type { MemoryAuthor, MemoryStatus } from './values.ts'
 
@@ -51,6 +53,13 @@ export interface Memory {
   list(prefix?: string): Promise<MemoryResult<readonly MemoryLeaf[]>>
   /** Reports invalid paths and leaf files without throwing. */
   check(): Promise<readonly MemoryIssue[]>
+  /** Literal search over path description, body, and `when`, scoped to one scenario. */
+  search(
+    query: string,
+    options: MemorySearchOptions,
+  ): Promise<MemoryResult<readonly MemoryLeaf[]>>
+  /** Deterministically routes active leaves for a node kind and tags. */
+  route(input: MemoryRouteInput): Promise<MemoryResult<readonly MemoryLeaf[]>>
   /** Creates a new leaf at `path`; missing parent folders are created. */
   write(path: string, input: MemoryWriteInput): Promise<MemoryResult<MemoryLeaf>>
   /**

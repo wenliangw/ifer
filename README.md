@@ -177,8 +177,8 @@ writes logs.
 File-backed memory tree. A leaf is one Markdown file at
 `scenarios/<scenario>/<kind>/<area...>.md`; the path is its identity, and `scenario` / `kind`
 are derived from that path. Folders are pure scope containers with no summaries or metadata.
-The package exposes read/list/check plus write/update/split; the memory pipeline and
-scope-aware routing come in later slices.
+The package exposes read/list/check/search/route plus write/update/split; the dedicated
+memory pipeline lives in `@ifer-ai/memory-pipeline`.
 
 ```ts
 import { createMemory } from '@ifer-ai/memory'
@@ -213,8 +213,17 @@ fields are preserved in `extra`). Path-derived fields (`id`, `kind`, `title`, `s
 
 Splitting a leaf evolves its file into a folder of smaller leaves, so scope gets smaller with
 path depth (for example `code-development-norms.md` becomes a folder containing
-`component-development-norms.md` and siblings). The dedicated memory pipeline lives in
-`@ifer-ai/memory-pipeline`; scope-aware route/search are later slices.
+`component-development-norms.md` and siblings).
+
+`search(query, { scenario, prefix?, kinds?, statuses?, caseSensitive?, limit? })` performs
+literal matching over the path description, body and `when`, scoped to one scenario and an
+optional folder prefix. `route({ scenario, prefix?, node })` returns active, non-archived
+leaves whose `applies` matches, ordered must → should → info, then newest `updated`, then
+path. `list(prefix?)` narrows listing to a folder subtree; searches and routes stay inside
+the requested scope.
+
+The dedicated memory pipeline lives in `@ifer-ai/memory-pipeline`; runtime/harness
+integration is a later slice.
 
 ### `@ifer-ai/skills`
 
