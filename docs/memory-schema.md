@@ -1,5 +1,7 @@
 # 记忆 schema v0
 
+> **Status: legacy v0 design.** The current architecture is a file-backed memory tree: a leaf is a Markdown file at `scenarios/<scenario>/<kind>/<area...>.md`, the path is the identity, and scenario/kind are derived from it. This document still describes the older per-record `id/scope/project` model and is pending a rewrite.
+
 > 新 harness 记忆基座的第一份设计。
 > 上游：mesync 的现行记忆流程（`/home/7c/mesync-core`）。
 > 本文定「存什么、怎么找、怎么被用上」，不定装配器实现。

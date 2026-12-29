@@ -1,30 +1,19 @@
-import { parse, stringify } from 'yaml'
-import {
-  MEMORY_AUTHORS,
-  MEMORY_ENFORCEMENTS,
-  MEMORY_KINDS,
-  MEMORY_SCOPES,
-  MEMORY_STATUSES,
-} from '../constants/index.ts'
+import { parse } from 'yaml'
+import { MEMORY_AUTHORS, MEMORY_ENFORCEMENTS, MEMORY_STATUSES } from '../constants/index.ts'
 import type {
   MemoryApplies,
   MemoryAuthor,
-  MemoryKind,
-  MemoryRecord,
-  MemoryScope,
+  MemoryLeaf,
+  MemoryLeafParseResult,
+  MemoryPathInfo,
   MemorySource,
   MemoryStatus,
 } from '../types/index.ts'
 import { isRecord, messageOf, sha256 } from '../utils/index.ts'
-import { isSafeSegment } from './paths.ts'
+
+const FRONTMATTER = new RegExp('^---\\r?\\n([\\s\\S]*?)\\r?\\n---(?:\\r?\\n|$)([\\s\\S]*)$')
 
 const KNOWN_KEYS = new Set([
-  'id',
-  'kind',
-  'scope',
-  'scenario',
-  'project',
-  'title',
   'when',
   'applies',
   'status',
@@ -36,12 +25,8 @@ const KNOWN_KEYS = new Set([
   'supersedes',
   'source',
 ])
-
+const FORBIDDEN_KEYS = new Set(['id', 'kind', 'title', 'scope', 'scenario', 'project'])
 const KNOWN_APPLIES_KEYS = new Set(['scenarios', 'nodes', 'tags', 'enforcement'])
-
-const FRONTMATTER = new RegExp(
-  '^---\\r?\\n([\\s\\S]*?)\\r?\\n---(?:\\r?\\n|$)([\\s\\S]*)$',
-)
 
 function fail(message: string): never {
   throw new Error(message)
@@ -136,49 +121,27 @@ function asSource(value: unknown): MemorySource {
 function collectExtra(raw: Record<string, unknown>): Record<string, unknown> | undefined {
   const extra: Record<string, unknown> = {}
   for (const [key, value] of Object.entries(raw)) {
-    if (!KNOWN_KEYS.has(key)) {
+    if (!KNOWN_KEYS.has(key) && !FORBIDDEN_KEYS.has(key)) {
       extra[key] = value
     }
   }
   return Object.keys(extra).length > 0 ? extra : undefined
 }
 
-export type ParseResult =
-  | { readonly ok: true; readonly record: MemoryRecord }
-  | { readonly ok: false; readonly reason: string }
-
-/** Validates frontmatter fields plus body and returns a full record. */
-export function buildMemoryRecord(
+function buildLeaf(
+  pathInfo: MemoryPathInfo,
   raw: unknown,
   body: string,
-  path: string,
   fingerprint: string,
-): MemoryRecord {
+): MemoryLeaf {
   if (!isRecord(raw)) {
     fail('frontmatter must be a mapping')
   }
-  const id = asString(raw['id'], 'id')
-  if (!isSafeSegment(id)) {
-    fail('id must be a safe path segment')
-  }
-  const kind = asEnum(raw['kind'], MEMORY_KINDS, 'kind') as MemoryKind
-  const scope = asEnum(raw['scope'], MEMORY_SCOPES, 'scope') as MemoryScope
-  const scenario = asString(raw['scenario'], 'scenario')
-  if (!isSafeSegment(scenario)) {
-    fail('scenario must be a safe path segment')
-  }
-  const project = asOptionalString(raw['project'], 'project')
-  if (scope === 'project') {
-    if (project === undefined) {
-      fail('project is required when scope is project')
+  for (const key of FORBIDDEN_KEYS) {
+    if (key in raw) {
+      fail(`${key} is derived from the path and must not be in frontmatter`)
     }
-    if (!isSafeSegment(project)) {
-      fail('project must be a safe path segment')
-    }
-  } else if (project !== undefined) {
-    fail('project must be omitted when scope is scenario')
   }
-  const title = asString(raw['title'], 'title')
   const when = asOptionalStringArray(raw['when'], 'when') ?? []
   const applies = asApplies(raw['applies'])
   const status = (raw['status'] === undefined
@@ -192,19 +155,13 @@ export function buildMemoryRecord(
   const updated = asString(raw['updated'], 'updated')
   const revision = raw['revision'] === undefined ? 1 : asInteger(raw['revision'], 'revision')
   const supersedes = asOptionalString(raw['supersedes'], 'supersedes')
-  if (supersedes !== undefined && !isSafeSegment(supersedes)) {
-    fail('supersedes must be a safe path segment')
-  }
   const source =
     raw['source'] === undefined || raw['source'] === null ? undefined : asSource(raw['source'])
   const extra = collectExtra(raw)
   return {
-    id,
-    kind,
-    scope,
-    scenario,
-    ...(project !== undefined ? { project } : {}),
-    title,
+    path: pathInfo.path,
+    scenario: pathInfo.scenario,
+    kind: pathInfo.kind,
     when,
     applies,
     status,
@@ -216,61 +173,13 @@ export function buildMemoryRecord(
     ...(supersedes !== undefined ? { supersedes } : {}),
     ...(source !== undefined ? { source } : {}),
     body,
-    path,
     fingerprint,
     ...(extra !== undefined ? { extra } : {}),
   }
 }
 
-function serializeApplies(applies: MemoryApplies): Record<string, unknown> {
-  const raw: Record<string, unknown> = {}
-  if (applies.scenarios !== undefined) {
-    raw['scenarios'] = [...applies.scenarios]
-  }
-  if (applies.nodes !== undefined) {
-    raw['nodes'] = [...applies.nodes]
-  }
-  if (applies.tags !== undefined) {
-    raw['tags'] = [...applies.tags]
-  }
-  if (applies.enforcement !== undefined) {
-    raw['enforcement'] = applies.enforcement
-  }
-  return raw
-}
-
-/** Serializes a record to frontmatter plus body. Derived fields are not written. */
-export function serializeMemoryRecord(record: MemoryRecord): string {
-  const raw: Record<string, unknown> = {
-    id: record.id,
-    kind: record.kind,
-    scope: record.scope,
-    scenario: record.scenario,
-    ...(record.project !== undefined ? { project: record.project } : {}),
-    title: record.title,
-    when: [...record.when],
-    applies: serializeApplies(record.applies),
-    status: record.status,
-    archive: record.archive,
-    author: record.author,
-    created: record.created,
-    updated: record.updated,
-    revision: record.revision,
-    ...(record.supersedes !== undefined ? { supersedes: record.supersedes } : {}),
-    ...(record.source !== undefined ? { source: record.source } : {}),
-  }
-  for (const [key, value] of Object.entries(record.extra ?? {})) {
-    if (!(key in raw)) {
-      raw[key] = value
-    }
-  }
-  const frontmatter = stringify(raw)
-  const terminated = frontmatter.endsWith('\n') ? frontmatter : `${frontmatter}\n`
-  return `---\n${terminated}---\n${record.body}`
-}
-
-/** Parses a complete memory file, computing its fingerprint. */
-export function parseMemoryFile(text: string, path: string): ParseResult {
+/** Parses one leaf file against its already-validated tree path. */
+export function parseLeafFile(text: string, pathInfo: MemoryPathInfo): MemoryLeafParseResult {
   const match = FRONTMATTER.exec(text)
   if (match === null) {
     return { ok: false, reason: 'file has no frontmatter' }
@@ -284,10 +193,7 @@ export function parseMemoryFile(text: string, path: string): ParseResult {
     return { ok: false, reason: `frontmatter is not valid YAML: ${messageOf(error)}` }
   }
   try {
-    return {
-      ok: true,
-      record: buildMemoryRecord(parsed, body, path, sha256(text)),
-    }
+    return { ok: true, leaf: buildLeaf(pathInfo, parsed, body, sha256(text)) }
   } catch (error) {
     return { ok: false, reason: messageOf(error) }
   }

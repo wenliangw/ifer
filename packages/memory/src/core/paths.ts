@@ -1,11 +1,14 @@
 import { realpathSync, statSync } from 'node:fs'
 import { readdir } from 'node:fs/promises'
 import { isAbsolute, join } from 'node:path'
-import { MEMORY_RECORD_EXTENSION } from '../constants/index.ts'
-import type { MemoryLocation } from '../types/index.ts'
+import { MEMORY_KINDS, MEMORY_RECORD_EXTENSION } from '../constants/index.ts'
+import type { MemoryKind, MemoryPathInfo } from '../types/index.ts'
+
+const SLUG = new RegExp('^[a-z0-9]+(?:-[a-z0-9]+)*$')
+const SCENARIOS = 'scenarios'
 
 /** Resolves the memory root to an absolute existing directory. */
-export function resolveMemoryRoot(root: string): string {
+export function resolveTreeRoot(root: string): string {
   if (!isAbsolute(root)) {
     throw new TypeError('root must be an absolute path')
   }
@@ -21,82 +24,77 @@ export function resolveMemoryRoot(root: string): string {
   return real
 }
 
-/** A safe single path segment for scenario/project/id values. */
-export function isSafeSegment(value: string): boolean {
-  return (
-    value.length > 0 &&
-    value !== '.' &&
-    value !== '..' &&
-    !value.includes('/') &&
-    !value.includes('\\') &&
-    !value.includes('\0')
-  )
+/**
+ * Parses one memory-tree leaf path: `scenarios/<scenario>/<kind>/<area...>.md`.
+ * Returns undefined for non-leaf or invalid paths.
+ */
+export function parseMemoryPath(path: string): MemoryPathInfo | undefined {
+  const segments = path.split('/')
+  if (segments.length < 4 || segments[0] !== SCENARIOS) {
+    return undefined
+  }
+  const scenario = segments[1]
+  const kind = segments[2]
+  const fileName = segments[segments.length - 1]
+  if (scenario === undefined || kind === undefined || fileName === undefined) {
+    return undefined
+  }
+  if (!SLUG.test(scenario) || !SLUG.test(kind)) {
+    return undefined
+  }
+  if (!fileName.endsWith(MEMORY_RECORD_EXTENSION)) {
+    return undefined
+  }
+  const leaf = fileName.slice(0, -MEMORY_RECORD_EXTENSION.length)
+  if (!SLUG.test(leaf)) {
+    return undefined
+  }
+  if (!(MEMORY_KINDS as readonly string[]).includes(kind)) {
+    return undefined
+  }
+  const area = segments.slice(3, -1)
+  if (area.some((segment) => !SLUG.test(segment))) {
+    return undefined
+  }
+  return { path, scenario, kind: kind as MemoryKind, area, leaf }
 }
 
-/** Relative path of the record file, using `/` separators. */
-export function recordRelativePath(location: MemoryLocation): string {
-  if (!isSafeSegment(location.scenario)) {
-    throw new Error('scenario must be a safe path segment')
-  }
-  if (!isSafeSegment(location.id)) {
-    throw new Error('id must be a safe path segment')
-  }
-  const segments = ['scenarios', location.scenario]
-  if (location.scope === 'project') {
-    if (location.project === undefined || !isSafeSegment(location.project)) {
-      throw new Error('project must be a safe path segment')
-    }
-    segments.push('features', location.project)
-  }
-  segments.push('records', location.kind, `${location.id}${MEMORY_RECORD_EXTENSION}`)
-  return segments.join('/')
-}
-
-/** Absolute path of a record from its relative path. */
-export function recordAbsolutePath(root: string, relativePath: string): string {
+export function leafAbsolutePath(root: string, relativePath: string): string {
   return join(root, ...relativePath.split('/'))
 }
 
-function isRecordPath(segments: readonly string[]): boolean {
-  if (segments.length === 5) {
-    return segments[0] === 'scenarios' && segments[2] === 'records'
+async function walk(
+  directory: string,
+  segments: readonly string[],
+  files: string[],
+): Promise<void> {
+  let entries
+  try {
+    entries = await readdir(directory, { withFileTypes: true })
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+      return
+    }
+    throw error
   }
-  if (segments.length === 7) {
-    return segments[0] === 'scenarios' && segments[2] === 'features' && segments[4] === 'records'
+  for (const entry of entries) {
+    if (entry.isSymbolicLink()) {
+      continue
+    }
+    const next = [...segments, entry.name]
+    if (entry.isDirectory()) {
+      await walk(join(directory, entry.name), next, files)
+      continue
+    }
+    if (entry.isFile() && entry.name.endsWith(MEMORY_RECORD_EXTENSION)) {
+      files.push(next.join('/'))
+    }
   }
-  return false
 }
 
-/** Walks `scenarios/` and returns sorted record paths relative to the root. */
-export async function scanRecordFiles(root: string): Promise<string[]> {
+/** Returns every `.md` file under `scenarios/`, including invalid paths. */
+export async function scanLeafFiles(root: string): Promise<string[]> {
   const files: string[] = []
-  const walk = async (directory: string, segments: readonly string[]): Promise<void> => {
-    let entries
-    try {
-      entries = await readdir(directory, { withFileTypes: true })
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
-        return
-      }
-      throw error
-    }
-    for (const entry of entries) {
-      if (entry.isSymbolicLink()) {
-        continue
-      }
-      const nextSegments = [...segments, entry.name]
-      if (entry.isDirectory()) {
-        await walk(join(directory, entry.name), nextSegments)
-        continue
-      }
-      if (!entry.isFile() || !entry.name.endsWith(MEMORY_RECORD_EXTENSION)) {
-        continue
-      }
-      if (isRecordPath(nextSegments)) {
-        files.push(nextSegments.join('/'))
-      }
-    }
-  }
-  await walk(join(root, 'scenarios'), ['scenarios'])
+  await walk(join(root, SCENARIOS), [SCENARIOS], files)
   return files.sort()
 }

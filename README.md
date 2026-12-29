@@ -8,8 +8,8 @@ into a plan before execution and executes that plan with verifiable outcomes.
 > **Status: early development.** The design is written down in [`docs/`](docs/), currently in
 > Chinese. Five packages exist so far: `@ifer-ai/config`, `@ifer-ai/logger`,
 > `@ifer-ai/llm`, `@ifer-ai/command` and `@ifer-ai/memory`; all are private to the workspace and
-> not published to npm yet. Memory has a first core slice; the runtime, roadmap and host layers
-> are still at the design stage.
+> not published to npm yet. Memory has a read-only tree slice; the runtime, roadmap and host
+> layers are still at the design stage.
 
 ## Design in brief
 
@@ -30,7 +30,7 @@ packages/
   logger/   @ifer-ai/logger — message emission only; hosts render
   llm/      @ifer-ai/llm — streaming chat completions and tool calls (OpenAI + Claude)
   command/  @ifer-ai/command — local read_file / write_file / bash tools
-  memory/   @ifer-ai/memory — file-backed prose memory, literal search and deterministic route
+  memory/   @ifer-ai/memory — file-backed memory tree (read-only slice)
 docs/       design documents (Chinese, v0)
 scripts/    style-check.ts — repository style guard
 ```
@@ -171,56 +171,46 @@ writes logs.
 
 ### `@ifer-ai/memory`
 
-File-backed prose memory: one Markdown file per record, YAML frontmatter plus a free-form body.
-The memory root is the source of truth; this first slice has no database, no session log, no
-embeddings and no MCP surface.
+File-backed memory tree. A leaf is one Markdown file at
+`scenarios/<scenario>/<kind>/<area...>.md`; the path is its identity, and `scenario` / `kind`
+are derived from that path. Folders are pure scope containers with no summaries or metadata.
+The package currently exposes a read-only tree; write, split and the memory pipeline come in
+later slices.
 
 ```ts
-import { createMemory } from '@ifer-ai/memory'
+import { createMemoryTree } from '@ifer-ai/memory'
 
-const memory = createMemory({ root: '/abs/data/memory' })
+const tree = createMemoryTree({ root: '/abs/data' })
 
-const created = await memory.write({
-  kind: 'decision',
-  scope: 'scenario',
-  scenario: 'code',
-  title: 'Use files as the source of truth',
-  when: ['when choosing a storage layer'],
-  applies: {
-    scenarios: ['code'],
-    nodes: ['planning'],
-    tags: ['architecture'],
-    enforcement: 'should',
-  },
-  body: '## Why\n\n...',
-})
-if (created.success) {
-  await memory.patch(
-    created.data.id,
-    { title: 'Use files as the truth' },
-    { expectedFingerprint: created.data.fingerprint },
-  )
+const leaf = await tree.read('scenarios/code/taste/code-development-norms.md')
+if (leaf.success) {
+  leaf.data.path        // path is the identity
+  leaf.data.scenario    // derived: code
+  leaf.data.kind        // derived: taste
+  leaf.data.body
+  leaf.data.fingerprint // SHA-256 of the complete file
 }
-await memory.search('cache') // literal title/when/body search
-await memory.route({ scenario: 'code', node: { kind: 'planning', tags: ['architecture'] } })
-await memory.list({ status: 'active' })
-await memory.check() // malformed files; valid records stay usable
+await tree.list()
+await tree.check() // invalid paths/frontmatter; valid leaves stay usable
 ```
 
-`root` must be an absolute existing directory. `write` stores records at
-`scenarios/<scenario>/records/<kind>/<id>.md` (project scope adds
-`features/<project>/`), defaults `status: active` and `author: agent`, and returns a derived
-SHA-256 `fingerprint`. `patch` needs the current fingerprint (and optionally revision) so user
-edits are not silently overwritten. `route` is deterministic: active, non-archived, routable
-records by scenario, node kind, node tags and `must`. This v0 does not implement session logs,
-SQLite, MCP, task context, roadmap or background consolidation.
+Leaf frontmatter carries only the semantic fields: `when`, `applies`, `status`, `archive`,
+`author`, `created`, `updated`, `revision`, `supersedes` and `source` (unknown top-level
+fields are preserved in `extra`). Path-derived fields (`id`, `kind`, `title`, `scope`,
+`scenario`, `project`) are not written and are rejected if present. Kinds are `wiki`,
+`decision`, `taste`, `correction`, `tool` and `convention`.
+
+Splitting a leaf evolves its file into a folder of smaller leaves, so scope gets smaller with
+path depth (for example `code-development-norms.md` becomes a folder containing
+`component-development-norms.md` and siblings). Write, split, memory pipeline rules/skills and
+scope-aware route/search are later slices.
 
 ## Documentation
 
 | Document | What it covers |
 | --- | --- |
 | [Architecture](docs/architecture.md) | Invariants, layering, module boundaries |
-| [Memory schema](docs/memory-schema.md) | Record fields, states, storage, routing |
+| [Memory schema](docs/memory-schema.md) | Legacy v0 record schema (superseded by the memory tree) |
 | [Roadmap schema](docs/roadmap-schema.md) | Nodes, `done_when`, handoff, failure classification |
 | [Runtime and UI](docs/runtime-and-ui.md) | Command/event surfaces, transports, host forms |
 | [Tech stack](docs/tech-stack.md) | Runtime, framework, sandbox, dependency budget |

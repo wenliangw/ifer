@@ -11,7 +11,7 @@ export const MEMORY_CODE = {
   WRITE_FAILED: 'MEMORY_WRITE_FAILED',
 } as const
 
-/** The six prose memory kinds. */
+/** The six memory kinds; wiki describes facts. */
 export const MEMORY_KINDS = [
   'wiki',
   'decision',
@@ -21,10 +21,8 @@ export const MEMORY_KINDS = [
   'convention',
 ] as const
 
-export const MEMORY_SCOPES = ['scenario', 'project'] as const
 export const MEMORY_STATUSES = ['active', 'superseded', 'retired'] as const
 export const MEMORY_AUTHORS = ['user', 'agent'] as const
 export const MEMORY_ENFORCEMENTS = ['must', 'should', 'info'] as const
 
-export const MEMORY_ID_PREFIX = 'mem_'
 export const MEMORY_RECORD_EXTENSION = '.md'
