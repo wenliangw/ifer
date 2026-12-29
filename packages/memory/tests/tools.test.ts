@@ -143,6 +143,7 @@ describe('memory tools', () => {
     const memory = createMemory({ root: memoryRoot() })
     await memory.write(PATH, { body: 'Use files.' })
     await memory.write(DESIGN_PATH, { body: 'Use color tokens.' })
+    await memory.write('scenarios/code/wiki/outside-taste.md', { body: 'Use files.' })
     const tools = createMemoryToolset({
       memory,
       scenario: 'code',
@@ -158,9 +159,18 @@ describe('memory tools', () => {
       await tools.execute('memory_ls', JSON.stringify({ path: 'scenarios/design' })),
     ).toMatchObject({ success: false, code: MEMORY_CODE.INVALID_INPUT })
     expect(
+      await tools.execute('memory_ls', JSON.stringify({ path: 'scenarios/code/wiki' })),
+    ).toMatchObject({ success: false, code: MEMORY_CODE.INVALID_INPUT })
+    expect(
       await tools.execute(
         'memory_write',
         JSON.stringify({ path: DESIGN_PATH, input: { body: 'outside' } }),
+      ),
+    ).toMatchObject({ success: false, code: MEMORY_CODE.INVALID_INPUT })
+    expect(
+      await tools.execute(
+        'memory_write',
+        JSON.stringify({ path: 'scenarios/code/wiki/outside-prefix.md', input: { body: 'x' } }),
       ),
     ).toMatchObject({ success: false, code: MEMORY_CODE.INVALID_INPUT })
     expect(await memory.read(DESIGN_PATH)).toMatchObject({
@@ -168,6 +178,8 @@ describe('memory tools', () => {
       data: { body: 'Use color tokens.' },
     })
 
+    const listing = dataOf<MemoryOverview>(await tools.execute('memory_ls', '{}'))
+    expect(listing.path).toBe('scenarios/code/taste')
     const found = dataOf<readonly MemoryLeaf[]>(
       await tools.execute('memory_search', JSON.stringify({ query: 'files' })),
     )

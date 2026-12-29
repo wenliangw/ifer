@@ -19,15 +19,18 @@ scenarios/<scenario>/<kind>/[.../<area-folder>]/<leaf>.md
 
 ## 2. Local lookup
 
-Inspect only the tree near the target area:
+Inspect the tree through the memory tools, within the current scope:
 
-- Target leaf exists: read it and keep the `fingerprint` from that read.
-- Target path is a folder: do not write a record into the folder; only handle a suitable child leaf, or create one if it does not exist.
-- Neither target leaf nor folder exists: create a new leaf at the chosen path; parent folders are created by the write operation.
-- Do not call whole-tree `list`/search and do not browse unrelated scenarios, kinds, or branches; when the pipeline supplies only local content, use only that content.
-- If a target leaf and folder collide on the same stem, stop and report to the pipeline; do not merge or delete them yourself.
+- Start with `memory_ls` and no path to see the current scenario scope; use `memory_ls` to descend into folders and `memory_read` to inspect a leaf.
+- Use `memory_search` only within the current scope and only when you know a keyword; do not search unrelated scenarios, kinds, or branches.
+- Target leaf exists: read it with `memory_read` and keep the `fingerprint` from that latest read.
+- Target path is a folder: do not write a record into the folder; inspect its children and handle a suitable child leaf, or create one if it does not exist.
+- Neither target leaf nor folder exists: create a new leaf at the chosen path; parent folders are created by `memory_write`.
+- If a target leaf and folder collide on the same stem, stop and skip; do not merge or delete them yourself.
 
 ## 3. Relation decisions
+
+The action names below mean the corresponding `memory_write` / `memory_update` / `memory_split` tool call.
 
 | Situation | Action |
 |---|---|
@@ -62,6 +65,8 @@ When a leaf already exists for the same semantic area, do not create `foo-2.md`,
 
 ## 5. Split operation
 
+Use `memory_split(path, children, expectedFingerprint)`.
+
 Original leaf: `.../<stem>.md`. After split:
 
 ```text
@@ -84,16 +89,16 @@ Original leaf: `.../<stem>.md`. After split:
 
 ## 6. Update and write
 
-- `write`: only for a new leaf whose path does not exist; do not overwrite existing files, and do not write duplicate content.
-- `update`: patch only the target leaf. Merge and distil new content, replacing outdated judgments; do not simply append raw text.
-- `update` must carry the `expectedFingerprint` from the read.
-- Do not change path, kind, or scenario through update; path/kind changes are tree evolution, not update.
+- `memory_write`: only for a new leaf whose path does not exist; do not overwrite existing files, and do not write duplicate content.
+- `memory_update`: patch only the target leaf. Merge and distil new content, replacing outdated judgments; do not simply append raw text.
+- `memory_update` must carry the `expectedFingerprint` from the latest `memory_read`.
+- Do not change path, kind, or scenario through `memory_update`; path/kind changes are tree evolution, not update.
 - If an update would make one leaf mix multiple kinds, multiple sub-areas, or conflicting `applies`, split it or split the candidate instead.
 
 ## 7. User edits and conflicts
 
 - Manual user edits are authoritative; never overwrite when `expectedFingerprint` does not match.
-- On conflict, have the pipeline re-read the latest content and re-evaluate; do not blindly retry the same operation.
+- On conflict, call `memory_read` again, use the latest fingerprint, and re-evaluate; do not blindly retry the same operation.
 - When new evidence contradicts old content:
   - confirmed new fact or conclusion: update the relevant leaf and remove outdated content;
   - a costly mistake or lesson: use the `correction` branch; do not mix it into a fact leaf;

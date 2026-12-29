@@ -170,7 +170,7 @@ packages/
   command/             `@ifer-ai/command` —— 工作区内的 read_file / write_file / bash 工具
   memory/              `@ifer-ai/memory` —— 文件化 memory tree（read/write/split）
   skills/              `@ifer-ai/skills` —— 内置 skill / rules 的只读目录与加载
-  memory-pipeline/     `@ifer-ai/memory-pipeline` —— memory-curator 两阶段记忆管道（LLM + memory store）
+  memory-pipeline/     `@ifer-ai/memory-pipeline` —— memory-curator 工具调用记忆管道（LLM + memory store tools）
 ```
 
 最初的 `protocol` / `host/runtime` 骨架已随 2026-12 的结构重建删除。当前 `config` 依赖 `yaml` 与 `@ifer-ai/logger` 的类型；`llm` 依赖 `@ifer-ai/config` 与 `@ifer-ai/logger` 的类型；`command` 依赖 `@ifer-ai/logger` 的类型；`memory`、`skills` 依赖 `yaml` 与 `@ifer-ai/logger` 的类型（logger 类型为 `import type`，运行时擦除）；`memory-pipeline` 依赖 `@ifer-ai/memory`、`@ifer-ai/skills`、`@ifer-ai/llm` 与 logger 类型；`logger` 无依赖；loop / roadmap 还没有代码。

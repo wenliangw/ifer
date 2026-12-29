@@ -1,8 +1,10 @@
 import type { LLM } from '@ifer-ai/llm'
 import type { Memory, MemoryLeaf, MemorySource } from '@ifer-ai/memory'
 import type { Skills } from '@ifer-ai/skills'
-import type { MemoryPipelineAction } from './plan.ts'
 import type { MemoryPipelineResult } from './result.ts'
+
+/** Actions the memory pipeline can report. */
+export type MemoryPipelineAction = 'skip' | 'write' | 'update' | 'split'
 
 /** Only the streaming surface of an `@ifer-ai/llm` client is needed. */
 export type MemoryPipelineModel = Pick<LLM, 'stream'>

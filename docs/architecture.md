@@ -151,7 +151,7 @@ packages/
     schema/      类型 + 校验（散文型宽松、结构型严格）
 
   memory-pipeline/
-    curator/     memory-curator 两阶段 pipeline：草稿、本地树、计划校验与落盘
+    curator/     memory-curator 工具调用 loop：ls/read/search → 一次 write/update/split；工具层管 scope、source 与参数校验
 
   skills/
     registry/    内置/用户 skill 目录：列出、读取、只读内置与规则加载

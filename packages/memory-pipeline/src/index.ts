@@ -1,9 +1,9 @@
 /**
  * @ifer-ai/memory-pipeline — dedicated memory curation pipeline.
  *
- * The pipeline loads the memory-curator skill and rules from `@ifer-ai/skills`, asks the
- * model for a semantic draft, reads only the local memory tree, asks for a validated
- * operation plan, and applies that plan through `@ifer-ai/memory`.
+ * The pipeline loads the memory-curator skill and rules from `@ifer-ai/skills`, offers
+ * scope-bound memory tools to the model, runs a tool-calling loop, and persists memory
+ * through `@ifer-ai/memory`.
  */
 
 export { MEMORY_PIPELINE_CODE } from './constants/index.ts'

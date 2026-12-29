@@ -9,7 +9,8 @@ into a plan before execution and executes that plan with verifiable outcomes.
 > Chinese. Seven packages exist so far: `@ifer-ai/config`, `@ifer-ai/logger`,
 > `@ifer-ai/llm`, `@ifer-ai/command`, `@ifer-ai/memory`, `@ifer-ai/skills` and
 > `@ifer-ai/memory-pipeline`; all are private to the workspace and
-> not published to npm yet. Memory has a read/write/split tree slice and a dedicated memory
+> not published to npm yet. Memory has a read/write/split tree slice with scope-bound memory
+tools and a dedicated memory
 > pipeline; the runtime, roadmap and host layers are still at the design stage.
 
 ## Design in brief
@@ -31,8 +32,8 @@ packages/
   logger/   @ifer-ai/logger — message emission only; hosts render
   llm/      @ifer-ai/llm — streaming chat completions and tool calls (OpenAI + Claude)
   command/  @ifer-ai/command — local read_file / write_file / bash tools
-  memory/   @ifer-ai/memory — file-backed memory tree (read/write/split)
-  memory-pipeline/ @ifer-ai/memory-pipeline — two-stage memory curation pipeline
+  memory/   @ifer-ai/memory — file-backed memory tree and model-facing memory tools
+  memory-pipeline/ @ifer-ai/memory-pipeline — tool-calling memory curation loop
   skills/   @ifer-ai/skills — built-in skill registry and rules loader
 docs/       design documents (Chinese, v0)
 scripts/    style-check.ts — repository style guard
@@ -177,8 +178,9 @@ writes logs.
 File-backed memory tree. A leaf is one Markdown file at
 `scenarios/<scenario>/<kind>/<area...>.md`; the path is its identity, and `scenario` / `kind`
 are derived from that path. Folders are pure scope containers with no summaries or metadata.
-The package exposes ls/read/list/check/search/route plus write/update/split; the
-dedicated memory pipeline lives in `@ifer-ai/memory-pipeline`.
+The package exposes ls/read/list/check/search/route plus write/update/split, and a
+scope-bound model-facing toolset; the dedicated memory pipeline lives in
+`@ifer-ai/memory-pipeline`.
 
 ```ts
 import { createMemory } from '@ifer-ai/memory'
@@ -224,6 +226,12 @@ leaves whose `applies` matches, ordered must → should → info, then newest `u
 path. `list(prefix?)` narrows listing to a folder subtree; searches and routes stay inside
 the requested scope.
 
+`createMemoryToolset({ memory, scenario, prefix?, source?, allowWrite? })` exposes
+model-facing tools with JSON schemas. Read-only tools are `memory_ls`, `memory_read`, and
+`memory_search`; `allowWrite: true` adds `memory_write`, `memory_update`, and
+`memory_split`. The toolset rejects paths outside its scope, and `memory_write` attaches
+the runtime `source`; updates preserve existing source and splits inherit parent metadata.
+
 The dedicated memory pipeline lives in `@ifer-ai/memory-pipeline`; runtime/harness
 integration is a later slice.
 
@@ -249,10 +257,11 @@ if (skill.success) {
 
 ### `@ifer-ai/memory-pipeline`
 
-Dedicated memory curation pipeline. It loads the `memory-curator` skill from
-`@ifer-ai/skills`, asks the model for a semantic draft, reads only the local memory tree,
-asks for an operation plan, validates it, and applies it through `@ifer-ai/memory`
-(`write` / `update` / `split` / `skip`).
+Dedicated memory curation pipeline. It loads the `memory-curator` skill and rules from
+`@ifer-ai/skills`, exposes scope-bound memory tools to the model, and runs a tool-calling
+loop. The model inspects memory with `memory_ls` / `memory_read` / `memory_search` and
+performs at most one `memory_write` / `memory_update` / `memory_split` through
+`@ifer-ai/memory`; no mutation means `skip`.
 
 ```ts
 import { createMemoryPipeline } from '@ifer-ai/memory-pipeline'
@@ -265,8 +274,9 @@ const result = await pipeline.process({
 })
 ```
 
-The model produces plans; the pipeline validates them and never writes files directly.
-`source` is required on every candidate.
+The model calls tools; the pipeline binds the scenario scope, injects source for new leaves,
+validates tool arguments, and enforces at most one mutation per run. `source` is required on
+every candidate; the final plain-text reply becomes the outcome reason.
 
 ## Documentation
 

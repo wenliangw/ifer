@@ -96,23 +96,21 @@ The body is a judgment, not a changelog. One leaf carries one cohesive semantic 
 
 **Reference line**: keep a single leaf's body to roughly one screen (about 300 words). Exceeding it is not an automatic failure; check whether it contains multiple sub-areas or should be split. If it is genuinely still one cohesive area, keep it.
 
-### 3.4 `source`: must be traceable
+### 3.4 `source`: supplied by the pipeline
 
-`source` must not be empty. Use:
+The pipeline attaches `source` to new leaves. It uses:
 
 - `thread`: the originating session;
 - `node`: the originating node;
 - `evidence`: where the evidence lives (for example a task-context entry id, file, or citation).
 
-Provide at least a traceable anchor; fill in everything you can. Do not write a candidate without `source` into long-term memory.
+Do not pass `source` in memory tool arguments. The pipeline already validates that the input has a traceable anchor; if it does not, the pipeline rejects the candidate. Updates preserve the existing provenance and splits inherit parent metadata.
 
 ### 3.5 Other fields
 
-- `status`: new leaves use `active`; do not use `pending`, and do not set “waiting for approval”.
-- `archive`: default `false`.
-- `author`: use `agent` for agent writes; use `user` only when the user explicitly requested it and the write is authored by the user.
-- `created`, `updated`, `revision`, `fingerprint`: filled by the memory store; do not invent them in a plan.
-- `supersedes`: use only when genuinely recording which older record is replaced; never use it to archive a leaf during split (the old leaf is removed).
+- The pipeline and memory store own `status`, `archive`, `author`, `created`, `updated`, `revision`, `source`, and `fingerprint`; do not pass them in tool arguments.
+- New leaves are `active`, not archived, and authored by `agent`.
+- `supersedes` is a valid content field for `memory_write`, `memory_update`, and `memory_split` children, but use it only when genuinely recording which older record is replaced; never use it to archive a leaf during split (the old leaf is removed).
 - Do not write path-derived fields (`id`, `title`, `scope`, `scenario`, `project`, `kind`) into frontmatter.
 - Do not use `extra` for temporary information.
 

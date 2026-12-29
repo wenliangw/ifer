@@ -1,17 +1,23 @@
-import type { LLMMessage } from '@ifer-ai/llm'
-import type { MemoryPipelineModel, ModelTextResult } from '../../types/index.ts'
+import type { LLMMessage, ToolCall, ToolDefinition } from '@ifer-ai/llm'
+import type { MemoryPipelineModel, ModelStepResult } from '../../types/index.ts'
 import { messageOf } from '../../utils/index.ts'
 
-/** Collects the text stream from one model request. */
-export async function completeModel(
+/** Collects one model step's text and tool calls from the stream. */
+export async function completeModelStep(
   model: MemoryPipelineModel,
   messages: readonly LLMMessage[],
-): Promise<ModelTextResult> {
+  tools: readonly ToolDefinition[],
+): Promise<ModelStepResult> {
   let text = ''
+  const toolCalls: ToolCall[] = []
   try {
-    for await (const chunk of model.stream({ messages })) {
+    for await (const chunk of model.stream({ messages, tools })) {
       if (chunk.type === 'text') {
         text += chunk.delta
+        continue
+      }
+      if (chunk.type === 'tool-call') {
+        toolCalls.push(chunk.call)
         continue
       }
       if (chunk.type === 'error') {
@@ -22,8 +28,5 @@ export async function completeModel(
   } catch (error) {
     return { ok: false, reason: messageOf(error) }
   }
-  if (text.trim().length === 0) {
-    return { ok: false, reason: 'model returned no text' }
-  }
-  return { ok: true, text }
+  return { ok: true, text, toolCalls }
 }

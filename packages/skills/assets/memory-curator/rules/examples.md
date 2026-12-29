@@ -60,7 +60,7 @@ scenarios/code/taste/code-development-norms/component-development-norms.md
 
 The candidate is “component boundaries need one more applicability condition”. It still belongs to the component development norms semantic area, and `when` / `applies` do not need to diverge:
 
-- Action: `update` that leaf.
+- Action: call `memory_update` on that leaf.
 - Fold the new condition into the existing body, or replace an outdated boundary.
 - Do not create `component-development-norms-2.md`, and do not split into a folder.
 - Use the fingerprint from the read; if the user edited the file, read it again first.
@@ -92,7 +92,7 @@ If one candidate mixes “fact + why it was chosen”, split it into different l
 
 ## Example 6: split failure / conflict
 
-- The fingerprint at read time is `A`; the user manually changed the file and it is now `B`: do not overwrite. The pipeline re-reads and re-evaluates.
+- The fingerprint at read time is `A`; the user manually changed the file and it is now `B`: do not overwrite. Call `memory_read` again, use the latest fingerprint, and re-evaluate.
 - The target folder already exists: do not overwrite or merge the folder; treat it as an already-evolved area and continue evaluating its children.
 - Only one child, duplicate slugs, invalid slugs, or a target folder/leaf conflict: do not split; report uncertainty/`skip` or fix the plan.
 
@@ -108,5 +108,8 @@ If one candidate mixes “fact + why it was chosen”, split it into different l
 - ❌ Writing execution traces, logs, or to-dos into memory just to be “complete”.
 - ❌ Whole-tree search or scanning unrelated scenarios/kinds.
 - ❌ Overwriting a user edit by skipping fingerprint protection.
+- ❌ Updating or splitting without a fresh `memory_read` fingerprint.
+- ❌ Calling more than one mutation tool in one run.
+- ❌ Passing source, author, status, archive, or store metadata in memory tool arguments.
 - ❌ Splitting merely because the body is long; semantic divergence is the cause.
 - ❌ Mixing different kinds into one leaf; `wiki` is not a dumping ground for everything that is not a fact.
