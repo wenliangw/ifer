@@ -312,7 +312,7 @@ plans/plan_8b2c4f0a91e3.task.md
 沉淀：挑出跨任务有用的条目 → 长期记忆（带 when / applies / source）
 ```
 
-- 不是所有条目都要沉淀。判据就是 `record` 节点用的那份元规则（`when` 写作能力）
+- 不是所有条目都要沉淀。判据就是 memory curator 的规则（`skills/memory-curator/`）
 - 沉淀时 `source.node` 就是这个条目出生的节点，`source.thread` 是这次任务
 - 没被沉淀的条目随归档保留，不删——它仍然是这张图的一部分
 

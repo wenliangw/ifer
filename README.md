@@ -30,7 +30,8 @@ packages/
   logger/   @ifer-ai/logger — message emission only; hosts render
   llm/      @ifer-ai/llm — streaming chat completions and tool calls (OpenAI + Claude)
   command/  @ifer-ai/command — local read_file / write_file / bash tools
-  memory/   @ifer-ai/memory — file-backed memory tree (read-only slice)
+  memory/   @ifer-ai/memory — file-backed memory tree (read/write/split)
+skills/   memory-curator skill and rules
 docs/       design documents (Chinese, v0)
 scripts/    style-check.ts — repository style guard
 ```
@@ -222,7 +223,7 @@ scope-aware route/search are later slices.
 | [Roadmap schema](docs/roadmap-schema.md) | Nodes, `done_when`, handoff, failure classification |
 | [Runtime and UI](docs/runtime-and-ui.md) | Command/event surfaces, transports, host forms |
 | [Tech stack](docs/tech-stack.md) | Runtime, framework, sandbox, dependency budget |
-| [Writing `when`](docs/when-writing.md) | How a `record` node distils memory |
+| [Memory curator skill](skills/memory-curator/SKILL.md) | How the memory pipeline distils and evolves memory |
 
 The design docs are in Chinese; the code, comments and commit messages are in English.
 

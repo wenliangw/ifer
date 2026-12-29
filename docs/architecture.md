@@ -241,7 +241,7 @@ packages/
 | [记忆 schema](./memory-schema.md) | 记录字段、状态机、存储、两段筛选、任务上下文、迁移 | v0，三条待定 |
 | [路线图 schema](./roadmap-schema.md) | 节点字段、`done_when`、交接、失败分类、重规划、校验 | v0，三条待定 |
 | [运行时与前端分离](./runtime-and-ui.md) | 命令面/事件面、传输适配器、宿主形态、前端边界 | v0 |
-| [`when` 写作能力](./when-writing.md) | `record` 节点怎么沉淀记忆 | v0 |
+| [Memory curator skill](../skills/memory-curator/SKILL.md) | 记忆管道怎么提炼、放置、演化、拆分 | v0 |
 | UI 设计 | 路线图可视化、本层常驻约束视图 | **未写**，等用户设计稿 |
 
 v0 的含义：**设计定案，实现未验证。** 每份文档 §13 的验收项一条都还没跑过——它们现在是断言，代码落地后才变成事实。
