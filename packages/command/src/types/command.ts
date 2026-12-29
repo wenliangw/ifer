@@ -31,7 +31,7 @@ export interface Command {
    * Runs one tool call. `argumentsText` is the raw JSON string from the model's tool call;
    * parsing and validation happen here. All expected command outcomes — including failed
    * commands, file errors, invalid arguments and timeouts — are returned as `success: true`
-   * with structured data; `success: false` is reserved for unexpected program errors.
+   * with JSON data; `success: false` is reserved for unexpected program errors.
    */
   execute(
     name: string,

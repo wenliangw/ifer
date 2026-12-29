@@ -1,35 +1,11 @@
 import type { LogResult } from '@ifer-ai/logger/types'
 import type { CommandCode } from './codes.ts'
 
-/** Facts about one command execution, for the runtime, logs and UI. */
-export interface CommandDetails {
-  readonly name: string
-  readonly durationMs: number
-  /** Bash details. */
-  readonly command?: string
-  readonly cwd?: string
-  readonly exitCode?: number
-  readonly stdout?: string
-  readonly stderr?: string
-  /** File details. */
-  readonly path?: string
-  readonly bytes?: number
-  /** Tool-level failure text; its absence means no tool-level error was recorded. */
-  readonly error?: string
-}
-
-/** The result of one tool call, both model-facing output and structured details. */
-export interface CommandData {
-  /** Text returned to the model as the tool result. */
-  readonly content: string
-  readonly details: CommandDetails
-}
-
-/** Result of `execute`: expected tool outcomes are success with data; failure is program error. */
+/** Result of `execute`: expected tool outputs are success with JSON data; failure is program error. */
 export type CommandResult =
   | (LogResult & {
       readonly success: true
-      readonly data: CommandData
+      readonly data: Readonly<Record<string, unknown>>
       readonly code: CommandCode
     })
   | (LogResult & {

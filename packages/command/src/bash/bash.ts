@@ -2,28 +2,16 @@ import { spawn } from 'node:child_process'
 import { BASH_EXECUTABLE, BASH_TIMEOUT_MS } from '../constants/bash.ts'
 import { COMMAND_CODE } from '../constants/codes.ts'
 import type { CommandExecuteOptions } from '../types/command.ts'
+import type { CommandCode } from '../types/codes.ts'
 import type { CommandResult } from '../types/result.ts'
 import { messageOf } from '../utils/errors.ts'
 import { successResult, toolFailure } from '../utils/result.ts'
-import { elapsedMs } from '../utils/time.ts'
 
-function bashContent(exitCode: number, stdout: string, stderr: string): string {
-  const sections = [`exitCode: ${exitCode}`]
-  if (stdout !== '') {
-    sections.push(`stdout:\n${stdout}`)
-  }
-  if (stderr !== '') {
-    sections.push(`stderr:\n${stderr}`)
-  }
-  return sections.join('\n')
-}
-
-/** Runs the `bash` command and resolves with its output and structured details. */
+/** Runs the `bash` command and returns the raw exit code, stdout and stderr. */
 export function runBash(
   root: string,
   command: string,
   options: CommandExecuteOptions,
-  startedAt: number,
 ): Promise<CommandResult> {
   return new Promise((resolve) => {
     const controller = new AbortController()
@@ -50,33 +38,10 @@ export function runBash(
       }
       resolve(result)
     }
-    const failure = (
-      code: (typeof COMMAND_CODE)[keyof typeof COMMAND_CODE],
-      reason: string,
-      exitCode?: number,
-    ): CommandResult => {
-      const details: {
-        name: string
-        durationMs: number
-        command: string
-        cwd: string
-        stdout: string
-        stderr: string
-        exitCode?: number
-      } = {
-        name: 'bash',
-        durationMs: elapsedMs(startedAt),
-        command,
-        cwd: root,
-        stdout,
-        stderr,
-      }
-      if (exitCode !== undefined) {
-        details.exitCode = exitCode
-      }
-      return toolFailure(code, reason, details)
+    const failure = (code: CommandCode, reason: string): CommandResult => {
+      return toolFailure(code, reason, { stdout, stderr })
     }
-    const aborted = (): boolean => {
+    const stopped = (): boolean => {
       if (external?.aborted === true) {
         finish(failure(COMMAND_CODE.ABORTED, 'request was aborted'))
         return true
@@ -119,13 +84,13 @@ export function runBash(
       stderr += chunk.toString()
     })
     child.on('error', (error) => {
-      if (aborted()) {
+      if (stopped()) {
         return
       }
       finish(failure(COMMAND_CODE.EXEC_FAILED, messageOf(error)))
     })
     child.on('close', (code, signal) => {
-      if (aborted()) {
+      if (stopped()) {
         return
       }
       if (code === null) {
@@ -134,20 +99,7 @@ export function runBash(
         finish(failure(COMMAND_CODE.EXEC_FAILED, reason))
         return
       }
-      finish(
-        successResult({
-          content: bashContent(code, stdout, stderr),
-          details: {
-            name: 'bash',
-            durationMs: elapsedMs(startedAt),
-            command,
-            cwd: root,
-            exitCode: code,
-            stdout,
-            stderr,
-          },
-        }),
-      )
+      finish(successResult({ exitCode: code, stdout, stderr }))
     })
   })
 }

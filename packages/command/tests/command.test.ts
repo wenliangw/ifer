@@ -3,13 +3,13 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, test } from 'vitest'
 import { COMMAND_CODE, createCommand } from '../src/index.ts'
-import type { CommandData, CommandResult } from '../src/index.ts'
+import type { CommandResult } from '../src/index.ts'
 
 function workspace(): string {
   return mkdtempSync(join(tmpdir(), 'ifer-command-'))
 }
 
-function dataOf(result: CommandResult): CommandData {
+function dataOf(result: CommandResult): Readonly<Record<string, unknown>> {
   if (!result.success) {
     throw new Error(`expected success result, got ${result.code}`)
   }
@@ -38,7 +38,7 @@ describe('definitions', () => {
 })
 
 describe('file commands', () => {
-  test('write_file writes files and read_file reads them back', async () => {
+  test('write_file writes files and read_file returns their content as-is', async () => {
     const root = workspace()
     const command = createCommand({ root })
 
@@ -46,14 +46,11 @@ describe('file commands', () => {
       'write_file',
       JSON.stringify({ path: 'nested/hello.txt', content: 'hello' }),
     )
-    expect(write).toMatchObject({
+    expect(write).toEqual({
       success: true,
+      data: { path: 'nested/hello.txt', bytes: 5 },
       code: COMMAND_CODE.SUCCESS,
       logType: 'info',
-      data: {
-        content: 'ok',
-        details: { name: 'write_file', path: 'nested/hello.txt', bytes: 5 },
-      },
     })
     expect(readFileSync(join(root, 'nested', 'hello.txt'), 'utf8')).toBe('hello')
 
@@ -61,26 +58,22 @@ describe('file commands', () => {
       'read_file',
       JSON.stringify({ path: 'nested/hello.txt' }),
     )
-    expect(read).toMatchObject({
+    expect(read).toEqual({
       success: true,
-      data: {
-        content: 'hello',
-        details: { name: 'read_file', path: 'nested/hello.txt', bytes: 5 },
-      },
+      data: { content: 'hello' },
+      code: COMMAND_CODE.SUCCESS,
+      logType: 'info',
     })
   })
 
-  test('read_file reports missing files as expected tool data', async () => {
+  test('read_file reports missing files as expected JSON error data', async () => {
     const command = createCommand({ root: workspace() })
     const result = await command.execute('read_file', JSON.stringify({ path: 'missing.txt' }))
 
     expect(result).toMatchObject({ success: true, code: COMMAND_CODE.SUCCESS })
-    const data = dataOf(result)
-    expect(data.content).toContain(COMMAND_CODE.READ_FAILED)
-    expect(data.details).toMatchObject({
-      name: 'read_file',
-      path: 'missing.txt',
-      error: expect.any(String),
+    expect(dataOf(result)).toEqual({
+      error: COMMAND_CODE.READ_FAILED,
+      message: expect.any(String),
     })
   })
 
@@ -95,44 +88,38 @@ describe('file commands', () => {
       'read_file',
       JSON.stringify({ path: join(outside, 'secret.txt') }),
     )
-    expect(dataOf(absolute).content).toContain(COMMAND_CODE.PATH_OUTSIDE)
+    expect(dataOf(absolute)['error']).toBe(COMMAND_CODE.PATH_OUTSIDE)
 
     const symlinked = await command.execute(
       'read_file',
       JSON.stringify({ path: 'link/secret.txt' }),
     )
-    expect(dataOf(symlinked).content).toContain(COMMAND_CODE.PATH_OUTSIDE)
+    expect(dataOf(symlinked)['error']).toBe(COMMAND_CODE.PATH_OUTSIDE)
 
     const escapedWrite = await command.execute(
       'write_file',
       JSON.stringify({ path: '../escape.txt', content: 'x' }),
     )
-    expect(dataOf(escapedWrite).content).toContain(COMMAND_CODE.PATH_OUTSIDE)
+    expect(dataOf(escapedWrite)['error']).toBe(COMMAND_CODE.PATH_OUTSIDE)
   })
 })
 
 describe('bash command', () => {
-  test('returns exit code, stdout and stderr as expected data', async () => {
+  test('returns raw exit code, stdout and stderr as expected JSON data', async () => {
     const root = workspace()
     const command = createCommand({ root })
-    const script = "printf 'hello'; printf 'oops' >&2; exit 3"
+    const script = 'echo hello; echo oops >&2; exit 3'
     const result = await command.execute('bash', JSON.stringify({ command: script }))
 
-    expect(result).toMatchObject({ success: true, code: COMMAND_CODE.SUCCESS })
-    const data = dataOf(result)
-    expect(data.content).toContain('exitCode: 3')
-    expect(data.content).toContain('hello')
-    expect(data.content).toContain('oops')
-    expect(data.details).toMatchObject({
-      name: 'bash',
-      command: script,
-      exitCode: 3,
-      stdout: 'hello',
-      stderr: 'oops',
+    expect(result).toEqual({
+      success: true,
+      data: { exitCode: 3, stdout: 'hello\n', stderr: 'oops\n' },
+      code: COMMAND_CODE.SUCCESS,
+      logType: 'info',
     })
   })
 
-  test('reports an already aborted signal as expected tool data', async () => {
+  test('reports an already aborted signal as expected JSON error data', async () => {
     const command = createCommand({ root: workspace() })
     const controller = new AbortController()
     controller.abort()
@@ -143,26 +130,31 @@ describe('bash command', () => {
     )
 
     expect(result).toMatchObject({ success: true, code: COMMAND_CODE.SUCCESS })
-    expect(dataOf(result).content).toContain(COMMAND_CODE.ABORTED)
+    expect(dataOf(result)).toEqual({
+      error: COMMAND_CODE.ABORTED,
+      message: 'request was aborted',
+    })
   })
 })
 
 describe('argument errors', () => {
-  test('returns unknown command and invalid arguments as expected tool data', async () => {
+  test('returns unknown command and invalid arguments as expected JSON error data', async () => {
     const command = createCommand({ root: workspace() })
 
     const unknown = await command.execute('nope', '{}')
     expect(unknown.success).toBe(true)
-    expect(dataOf(unknown).content).toContain(COMMAND_CODE.UNKNOWN)
-    expect(dataOf(unknown).details).toMatchObject({
-      name: 'nope',
-      error: 'unknown command: nope',
+    expect(dataOf(unknown)).toEqual({
+      error: COMMAND_CODE.UNKNOWN,
+      message: 'unknown command: nope',
     })
 
     const malformed = await command.execute('read_file', 'not json')
-    expect(dataOf(malformed).content).toContain(COMMAND_CODE.INVALID_ARGUMENTS)
+    expect(dataOf(malformed)).toMatchObject({ error: COMMAND_CODE.INVALID_ARGUMENTS })
 
     const missing = await command.execute('read_file', '{}')
-    expect(dataOf(missing).content).toContain(COMMAND_CODE.INVALID_ARGUMENTS)
+    expect(dataOf(missing)).toEqual({
+      error: COMMAND_CODE.INVALID_ARGUMENTS,
+      message: 'path must be a non-empty string',
+    })
   })
 })

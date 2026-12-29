@@ -155,16 +155,17 @@ const tools = command.definitions() // read_file / write_file / bash
 const result = await command.execute(call.name, call.arguments, { signal })
 
 if (result.success) {
-  // result.data.content is the text returned to the model
-  // result.data.details carries command/cwd/exitCode/stdout/stderr/path/bytes/durationMs/error
+  const toolResult = JSON.stringify(result.data) // pass to the model as tool content
 }
 ```
 
 Expected tool outcomes — including non-zero exit codes, missing files, path escapes, invalid
-arguments and timeouts/aborts — are `success: true` with the outcome in `data`; `success: false`
-is reserved for unexpected program errors. The bash `content` includes `exitCode` plus stdout and
-stderr, so the model can evaluate the result itself. The package never writes logs; the runtime
-or host records `details` via its event log / logger.
+arguments and timeouts/aborts — are `success: true` with raw JSON in `data`; `success: false`
+is reserved for unexpected program errors. The bash result is the raw
+`{ exitCode, stdout, stderr }` (stdout/stderr are not trimmed or merged); `read_file` returns
+`{ content }`, `write_file` returns `{ path, bytes }`, and tool errors are `{ error, message }`.
+The runtime serializes `data` for the model and owns logging and timing; the package never
+writes logs.
 
 ## Documentation
 
