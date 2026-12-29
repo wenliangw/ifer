@@ -1,1 +1,1 @@
-export { createMemoryTree } from './create.ts'
+export { createMemory } from './create.ts'

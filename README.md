@@ -178,9 +178,9 @@ The package currently exposes a read-only tree; write, split and the memory pipe
 later slices.
 
 ```ts
-import { createMemoryTree } from '@ifer-ai/memory'
+import { createMemory } from '@ifer-ai/memory'
 
-const tree = createMemoryTree({ root: '/abs/data' })
+const tree = createMemory({ root: '/abs/data' })
 
 const leaf = await tree.read('scenarios/code/taste/code-development-norms.md')
 if (leaf.success) {

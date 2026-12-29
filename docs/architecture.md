@@ -76,7 +76,7 @@
 ```
 L0  事件日志      append-only，模型可见即已记录（装配、点亮、重试都进这里）
 L1  记忆记录      文件即真相，可在编辑器里改、可 git 同步
-      ├── 散文型   cognition / decision / taste / correction / tool / convention
+      ├── 散文型   wiki / decision / taste / correction / tool / convention
       └── 结构型   roadmap（代码要执行它，所以必须校验）
 L2  任务上下文    每图一份，边做边记，随图归档
 ```

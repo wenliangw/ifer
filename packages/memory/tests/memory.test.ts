@@ -2,10 +2,10 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { describe, expect, test } from 'vitest'
-import { MEMORY_CODE, createMemoryTree } from '../src/index.ts'
+import { MEMORY_CODE, createMemory } from '../src/index.ts'
 import type { MemoryLeaf, MemoryResult } from '../src/index.ts'
 
-function treeRoot(): string {
+function memoryRoot(): string {
   return mkdtempSync(join(tmpdir(), 'ifer-memory-tree-'))
 }
 
@@ -37,8 +37,8 @@ archive: false`
 
 describe('memory tree', () => {
   test('reads a leaf with scenario and kind derived from its path', async () => {
-    const root = treeRoot()
-    const tree = createMemoryTree({ root })
+    const root = memoryRoot()
+    const memory = createMemory({ root })
     const path = 'scenarios/code/taste/code-development-norms.md'
     writeLeaf(
       root,
@@ -54,7 +54,7 @@ applies:
       '## Norms\n\nUse files.',
     )
 
-    const leaf = leafOf(await tree.read(path))
+    const leaf = leafOf(await memory.read(path))
     expect(leaf.path).toBe(path)
     expect(leaf.scenario).toBe('code')
     expect(leaf.kind).toBe('taste')
@@ -78,8 +78,8 @@ applies:
   })
 
   test('supports nested areas and the wiki kind, and lists leaves sorted by path', async () => {
-    const root = treeRoot()
-    const tree = createMemoryTree({ root })
+    const root = memoryRoot()
+    const memory = createMemory({ root })
     const parent = 'scenarios/code/taste/code-development-norms.md'
     const child = 'scenarios/code/taste/code-development-norms/component-development-norms.md'
     const wiki = 'scenarios/code/wiki/project-facts.md'
@@ -87,43 +87,43 @@ applies:
     writeLeaf(root, child, COMMON_FRONTMATTER)
     writeLeaf(root, wiki, COMMON_FRONTMATTER)
 
-    const childLeaf = leafOf(await tree.read(child))
+    const childLeaf = leafOf(await memory.read(child))
     expect(childLeaf.scenario).toBe('code')
     expect(childLeaf.kind).toBe('taste')
     expect(childLeaf.path).toBe(child)
 
-    const wikiLeaf = leafOf(await tree.read(wiki))
+    const wikiLeaf = leafOf(await memory.read(wiki))
     expect(wikiLeaf.kind).toBe('wiki')
 
-    const paths = leavesOf(await tree.list()).map((leaf) => leaf.path)
+    const paths = leavesOf(await memory.list()).map((leaf) => leaf.path)
     expect(paths).toEqual([wiki, child, parent].sort())
   })
 
   test('reports empty folders through leaf paths without folder records', async () => {
-    const root = treeRoot()
-    const tree = createMemoryTree({ root })
+    const root = memoryRoot()
+    const memory = createMemory({ root })
     mkdirSync(join(root, 'scenarios/code/taste/empty-folder'), { recursive: true })
 
-    expect(leavesOf(await tree.list())).toEqual([])
-    expect(await tree.check()).toEqual([])
+    expect(leavesOf(await memory.list())).toEqual([])
+    expect(await memory.check()).toEqual([])
   })
 
   test('returns invalid path and missing file codes', async () => {
-    const root = treeRoot()
-    const tree = createMemoryTree({ root })
-    const invalid = await tree.read('scenarios/code/taste/NotSlug.md')
+    const root = memoryRoot()
+    const memory = createMemory({ root })
+    const invalid = await memory.read('scenarios/code/taste/NotSlug.md')
     expect(invalid).toMatchObject({ success: false, code: MEMORY_CODE.INVALID_PATH })
 
-    const missing = await tree.read('scenarios/code/taste/missing.md')
+    const missing = await memory.read('scenarios/code/taste/missing.md')
     expect(missing).toMatchObject({ success: false, code: MEMORY_CODE.NOT_FOUND })
 
-    const wrongKind = await tree.read('scenarios/code/not-a-kind/leaf.md')
+    const wrongKind = await memory.read('scenarios/code/not-a-kind/leaf.md')
     expect(wrongKind).toMatchObject({ success: false, code: MEMORY_CODE.INVALID_PATH })
   })
 
   test('checks invalid paths and frontmatter, while list skips invalid leaves', async () => {
-    const root = treeRoot()
-    const tree = createMemoryTree({ root })
+    const root = memoryRoot()
+    const memory = createMemory({ root })
     const validPath = 'scenarios/code/taste/valid.md'
     writeLeaf(root, validPath, COMMON_FRONTMATTER)
     writeLeaf(root, 'scenarios/code/taste/NotSlug.md', COMMON_FRONTMATTER)
@@ -133,20 +133,20 @@ applies:
       `${COMMON_FRONTMATTER}\nid: mem_old`,
     )
 
-    const issues = await tree.check()
+    const issues = await memory.check()
     expect(issues.map((issue) => issue.path)).toEqual([
       'scenarios/code/taste/NotSlug.md',
       'scenarios/code/taste/derived-field.md',
     ])
     expect(issues.every((issue) => issue.reason.length > 0)).toBe(true)
-    expect(leavesOf(await tree.list()).map((leaf) => leaf.path)).toEqual([validPath])
+    expect(leavesOf(await memory.list()).map((leaf) => leaf.path)).toEqual([validPath])
 
-    const derived = await tree.read('scenarios/code/taste/derived-field.md')
+    const derived = await memory.read('scenarios/code/taste/derived-field.md')
     expect(derived).toMatchObject({ success: false, code: MEMORY_CODE.INVALID_RECORD })
   })
 
   test('requires an absolute existing memory root', () => {
-    expect(() => createMemoryTree({ root: 'relative' })).toThrowError(TypeError)
-    expect(() => createMemoryTree({ root: join(treeRoot(), 'missing') })).toThrowError(TypeError)
+    expect(() => createMemory({ root: 'relative' })).toThrowError(TypeError)
+    expect(() => createMemory({ root: join(memoryRoot(), 'missing') })).toThrowError(TypeError)
   })
 })

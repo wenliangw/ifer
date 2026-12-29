@@ -1,32 +1,23 @@
 import { parse } from 'yaml'
-import { MEMORY_AUTHORS, MEMORY_ENFORCEMENTS, MEMORY_STATUSES } from '../constants/index.ts'
+import {
+  MEMORY_APPLIES_KEYS,
+  MEMORY_AUTHORS,
+  MEMORY_ENFORCEMENTS,
+  MEMORY_FRONTMATTER,
+  MEMORY_FRONTMATTER_KEYS,
+  MEMORY_PATH_DERIVED_KEYS,
+  MEMORY_STATUSES,
+} from '../constants/index.ts'
 import type {
   MemoryApplies,
   MemoryAuthor,
   MemoryLeaf,
-  MemoryLeafParseResult,
+  MemoryParseResult,
   MemoryPathInfo,
   MemorySource,
   MemoryStatus,
 } from '../types/index.ts'
 import { isRecord, messageOf, sha256 } from '../utils/index.ts'
-
-const FRONTMATTER = new RegExp('^---\\r?\\n([\\s\\S]*?)\\r?\\n---(?:\\r?\\n|$)([\\s\\S]*)$')
-
-const KNOWN_KEYS = new Set([
-  'when',
-  'applies',
-  'status',
-  'archive',
-  'author',
-  'created',
-  'updated',
-  'revision',
-  'supersedes',
-  'source',
-])
-const FORBIDDEN_KEYS = new Set(['id', 'kind', 'title', 'scope', 'scenario', 'project'])
-const KNOWN_APPLIES_KEYS = new Set(['scenarios', 'nodes', 'tags', 'enforcement'])
 
 function fail(message: string): never {
   throw new Error(message)
@@ -85,7 +76,7 @@ function asApplies(value: unknown): MemoryApplies {
     fail('applies must be a mapping')
   }
   for (const key of Object.keys(value)) {
-    if (!KNOWN_APPLIES_KEYS.has(key)) {
+    if (!MEMORY_APPLIES_KEYS.has(key)) {
       fail(`applies.${key} is not supported`)
     }
   }
@@ -121,14 +112,14 @@ function asSource(value: unknown): MemorySource {
 function collectExtra(raw: Record<string, unknown>): Record<string, unknown> | undefined {
   const extra: Record<string, unknown> = {}
   for (const [key, value] of Object.entries(raw)) {
-    if (!KNOWN_KEYS.has(key) && !FORBIDDEN_KEYS.has(key)) {
+    if (!MEMORY_FRONTMATTER_KEYS.has(key) && !MEMORY_PATH_DERIVED_KEYS.has(key)) {
       extra[key] = value
     }
   }
   return Object.keys(extra).length > 0 ? extra : undefined
 }
 
-function buildLeaf(
+function buildMemoryLeaf(
   pathInfo: MemoryPathInfo,
   raw: unknown,
   body: string,
@@ -137,20 +128,18 @@ function buildLeaf(
   if (!isRecord(raw)) {
     fail('frontmatter must be a mapping')
   }
-  for (const key of FORBIDDEN_KEYS) {
+  for (const key of MEMORY_PATH_DERIVED_KEYS) {
     if (key in raw) {
       fail(`${key} is derived from the path and must not be in frontmatter`)
     }
   }
   const when = asOptionalStringArray(raw['when'], 'when') ?? []
   const applies = asApplies(raw['applies'])
-  const status = (raw['status'] === undefined
-    ? 'active'
-    : asEnum(raw['status'], MEMORY_STATUSES, 'status')) as MemoryStatus
+  const status: MemoryStatus =
+    raw['status'] === undefined ? 'active' : asEnum(raw['status'], MEMORY_STATUSES, 'status')
   const archive = raw['archive'] === undefined ? false : asBoolean(raw['archive'], 'archive')
-  const author = (raw['author'] === undefined
-    ? 'user'
-    : asEnum(raw['author'], MEMORY_AUTHORS, 'author')) as MemoryAuthor
+  const author: MemoryAuthor =
+    raw['author'] === undefined ? 'user' : asEnum(raw['author'], MEMORY_AUTHORS, 'author')
   const created = asString(raw['created'], 'created')
   const updated = asString(raw['updated'], 'updated')
   const revision = raw['revision'] === undefined ? 1 : asInteger(raw['revision'], 'revision')
@@ -179,8 +168,8 @@ function buildLeaf(
 }
 
 /** Parses one leaf file against its already-validated tree path. */
-export function parseLeafFile(text: string, pathInfo: MemoryPathInfo): MemoryLeafParseResult {
-  const match = FRONTMATTER.exec(text)
+export function parseMemoryFile(text: string, pathInfo: MemoryPathInfo): MemoryParseResult {
+  const match = MEMORY_FRONTMATTER.exec(text)
   if (match === null) {
     return { ok: false, reason: 'file has no frontmatter' }
   }
@@ -193,7 +182,7 @@ export function parseLeafFile(text: string, pathInfo: MemoryPathInfo): MemoryLea
     return { ok: false, reason: `frontmatter is not valid YAML: ${messageOf(error)}` }
   }
   try {
-    return { ok: true, leaf: buildLeaf(pathInfo, parsed, body, sha256(text)) }
+    return { ok: true, leaf: buildMemoryLeaf(pathInfo, parsed, body, sha256(text)) }
   } catch (error) {
     return { ok: false, reason: messageOf(error) }
   }

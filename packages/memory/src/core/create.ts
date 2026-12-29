@@ -1,13 +1,15 @@
-import type { MemoryTree, MemoryTreeOptions } from '../types/index.ts'
-import { resolveTreeRoot } from './paths.ts'
-import { checkLeaves, listLeaves, readLeaf } from './store.ts'
+import type { Memory, MemoryOptions } from '../types/index.ts'
+import { checkMemory } from './check/index.ts'
+import { listMemory } from './list/index.ts'
+import { resolveMemoryRoot } from './paths.ts'
+import { readMemory } from './read/index.ts'
 
 /** Creates a read-only view over a file-backed memory tree. */
-export function createMemoryTree(options: MemoryTreeOptions): MemoryTree {
-  const root = resolveTreeRoot(options.root)
+export function createMemory(options: MemoryOptions): Memory {
+  const root = resolveMemoryRoot(options.root)
   return {
-    read: (path) => readLeaf(root, path),
-    list: () => listLeaves(root),
-    check: () => checkLeaves(root),
+    read: (path) => readMemory(root, path),
+    list: () => listMemory(root),
+    check: () => checkMemory(root),
   }
 }

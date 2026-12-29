@@ -1,28 +1,18 @@
-/** Codes carried by memory results. */
-export const MEMORY_CODE = {
-  SUCCESS: 'MEMORY_SUCCESS',
-  INVALID_INPUT: 'MEMORY_INVALID_INPUT',
-  INVALID_PATH: 'MEMORY_INVALID_PATH',
-  INVALID_RECORD: 'MEMORY_INVALID_RECORD',
-  NOT_FOUND: 'MEMORY_NOT_FOUND',
-  ALREADY_EXISTS: 'MEMORY_ALREADY_EXISTS',
-  CONFLICT: 'MEMORY_CONFLICT',
-  READ_FAILED: 'MEMORY_READ_FAILED',
-  WRITE_FAILED: 'MEMORY_WRITE_FAILED',
-} as const
-
-/** The six memory kinds; wiki describes facts. */
-export const MEMORY_KINDS = [
-  'wiki',
-  'decision',
-  'taste',
-  'correction',
-  'tool',
-  'convention',
-] as const
-
-export const MEMORY_STATUSES = ['active', 'superseded', 'retired'] as const
-export const MEMORY_AUTHORS = ['user', 'agent'] as const
-export const MEMORY_ENFORCEMENTS = ['must', 'should', 'info'] as const
-
-export const MEMORY_RECORD_EXTENSION = '.md'
+export { MEMORY_CODE } from './codes.ts'
+export { MEMORY_KINDS } from './kinds.ts'
+export {
+  MEMORY_AUTHORS,
+  MEMORY_ENFORCEMENTS,
+  MEMORY_STATUSES,
+} from './records.ts'
+export {
+  MEMORY_RECORD_EXTENSION,
+  MEMORY_SCENARIOS_DIRECTORY,
+  MEMORY_SLUG,
+} from './paths.ts'
+export {
+  MEMORY_APPLIES_KEYS,
+  MEMORY_FRONTMATTER,
+  MEMORY_FRONTMATTER_KEYS,
+  MEMORY_PATH_DERIVED_KEYS,
+} from './schema.ts'

@@ -30,7 +30,7 @@
 
 | 记录类型 | 谁读它 | 是否校验 |
 |---|---|---|
-| 散文型（cognition / decision / taste / correction / tool / convention） | 只有模型读 | **校验最小信封**（frontmatter 的字段类型/枚举/必填/路径安全）；正文不校验，判断仍归 Agent |
+| 散文型（wiki / decision / taste / correction / tool / convention） | 只有模型读 | **校验最小信封**（frontmatter 的字段类型/枚举/必填/路径安全）；正文不校验，判断仍归 Agent |
 | 结构型（roadmap） | **代码要执行它**（验收标准要被求值、点亮要被判定） | **必须校验** |
 
 这是对 mesync「不做字段校验」的一条修正：它成立的前提是“没有代码依赖字段内容”。路线图打破了这个前提——`done_when` 会被 harness 拿去跑，格式错了就是把错误当验收。散文记录也至少要校验用于存储与路由的**最小信封**：路由要读 `id/kind/scope/status/applies` 等字段，字段坏了就找不回来；正文和判断仍不校验。
@@ -40,7 +40,7 @@
 ```yaml
 ---
 id: mem_7f3a9c12e0d4          # 稳定标识，生成一次，永不随标题变
-kind: decision                # cognition | decision | taste | correction | tool | convention
+kind: decision                # wiki | decision | taste | correction | tool | convention
 scope: project                # scenario | project
 scenario: code
 project: harness

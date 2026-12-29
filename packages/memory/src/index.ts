@@ -8,8 +8,9 @@
  */
 
 export { MEMORY_CODE } from './constants/index.ts'
-export { createMemoryTree } from './core/index.ts'
+export { createMemory } from './core/index.ts'
 export type {
+  Memory,
   MemoryApplies,
   MemoryAuthor,
   MemoryCode,
@@ -17,9 +18,8 @@ export type {
   MemoryIssue,
   MemoryKind,
   MemoryLeaf,
+  MemoryOptions,
   MemoryResult,
   MemorySource,
   MemoryStatus,
-  MemoryTree,
-  MemoryTreeOptions,
 } from './types/index.ts'
