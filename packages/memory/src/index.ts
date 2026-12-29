@@ -9,6 +9,7 @@
 
 export { MEMORY_CODE } from './constants/index.ts'
 export { createMemory } from './core/index.ts'
+export { createMemoryTree } from './tree/index.ts'
 export type {
   Memory,
   MemoryApplies,
@@ -17,6 +18,7 @@ export type {
   MemoryEnforcement,
   MemoryIssue,
   MemoryKind,
+  MemoryLeaf,
   MemoryListFilter,
   MemoryLocation,
   MemoryOptions,
@@ -30,5 +32,7 @@ export type {
   MemorySearchOptions,
   MemorySource,
   MemoryStatus,
+  MemoryTree,
+  MemoryTreeOptions,
   MemoryWriteInput,
 } from './types/index.ts'

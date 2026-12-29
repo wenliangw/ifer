@@ -170,3 +170,48 @@ export interface Memory {
   /** Returns problems found while scanning files; valid records are still usable. */
   check(): Promise<readonly MemoryIssue[]>
 }
+
+/** Parsed path information for one leaf in the memory tree. */
+export interface MemoryPathInfo {
+  readonly path: string
+  readonly scenario: string
+  readonly kind: MemoryKind
+  readonly area: readonly string[]
+  readonly leaf: string
+}
+
+/** One leaf memory record; its path is its identity. */
+export interface MemoryLeaf {
+  readonly path: string
+  readonly scenario: string
+  readonly kind: MemoryKind
+  readonly when: readonly string[]
+  readonly applies: MemoryApplies
+  readonly status: MemoryStatus
+  readonly archive: boolean
+  readonly author: MemoryAuthor
+  readonly created: string
+  readonly updated: string
+  readonly revision: number
+  readonly supersedes?: string
+  readonly source?: MemorySource
+  readonly body: string
+  readonly fingerprint: string
+  readonly extra?: Readonly<Record<string, unknown>>
+}
+
+export interface MemoryTreeOptions {
+  /** Absolute existing memory root; `scenarios/` lives directly under it. */
+  readonly root: string
+}
+
+/** Read-only pointer into the memory tree. */
+export interface MemoryTree {
+  read(path: string): Promise<MemoryResult<MemoryLeaf>>
+  list(): Promise<MemoryResult<readonly MemoryLeaf[]>>
+  check(): Promise<readonly MemoryIssue[]>
+}
+
+export type MemoryLeafParseResult =
+  | { readonly ok: true; readonly leaf: MemoryLeaf }
+  | { readonly ok: false; readonly reason: string }

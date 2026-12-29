@@ -13,7 +13,7 @@ export const MEMORY_CODE = {
 
 /** The six prose memory kinds. */
 export const MEMORY_KINDS = [
-  'cognition',
+  'wiki',
   'decision',
   'taste',
   'correction',
