@@ -2,7 +2,13 @@ export type { MemoryCode } from './codes.ts'
 export type { MemoryApplies } from './applies.ts'
 export type { MemoryIssue } from './issue.ts'
 export type { MemoryLeaf, MemoryParseResult } from './leaf.ts'
-export type { Memory, MemoryOptions } from './memory.ts'
+export type {
+  Memory,
+  MemoryOptions,
+  MemoryUpdateInput,
+  MemoryUpdateOptions,
+  MemoryWriteInput,
+} from './memory.ts'
 export type { MemoryPathInfo } from './path.ts'
 export type { MemoryResult } from './result.ts'
 export type { MemorySource } from './source.ts'

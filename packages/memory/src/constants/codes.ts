@@ -13,6 +13,12 @@ export const MEMORY_CODE = {
   INVALID_RECORD: 'MEMORY_INVALID_RECORD',
   /** The requested leaf does not exist. */
   NOT_FOUND: 'MEMORY_NOT_FOUND',
+  /** A leaf already exists at the target path. */
+  ALREADY_EXISTS: 'MEMORY_ALREADY_EXISTS',
+  /** The expected fingerprint did not match the current file. */
+  CONFLICT: 'MEMORY_CONFLICT',
   /** The leaf exists and could not be read. */
   READ_FAILED: 'MEMORY_READ_FAILED',
+  /** The write itself failed; the previous file is unchanged. */
+  WRITE_FAILED: 'MEMORY_WRITE_FAILED',
 } as const

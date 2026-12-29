@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { describe, expect, test } from 'vitest'
@@ -148,5 +148,113 @@ applies:
   test('requires an absolute existing memory root', () => {
     expect(() => createMemory({ root: 'relative' })).toThrowError(TypeError)
     expect(() => createMemory({ root: join(memoryRoot(), 'missing') })).toThrowError(TypeError)
+  })
+
+  test('writes a leaf with path-derived identity and defaults', async () => {
+    const root = memoryRoot()
+    const memory = createMemory({ root })
+    const path = 'scenarios/code/wiki/project-facts.md'
+    const created = leafOf(await memory.write(path, { body: '## Facts\n' }))
+
+    expect(created.path).toBe(path)
+    expect(created.scenario).toBe('code')
+    expect(created.kind).toBe('wiki')
+    expect(created.status).toBe('active')
+    expect(created.archive).toBe(false)
+    expect(created.author).toBe('agent')
+    expect(created.revision).toBe(1)
+    expect(created.when).toEqual([])
+    expect(created.applies).toEqual({})
+    expect(created.created).toBe(created.updated)
+    expect(created.fingerprint).toMatch(/^[0-9a-f]{64}$/)
+    expect(created).not.toHaveProperty('id')
+    expect(leafOf(await memory.read(path))).toEqual(created)
+  })
+
+  test('writes nested leaves and rejects duplicates and invalid paths', async () => {
+    const root = memoryRoot()
+    const memory = createMemory({ root })
+    const path = 'scenarios/code/taste/code-development-norms/component-development-norms.md'
+    const created = leafOf(
+      await memory.write(path, {
+        when: ['when writing components'],
+        applies: { scenarios: ['code'], nodes: ['review'] },
+        author: 'user',
+        body: '## Norms\n',
+      }),
+    )
+
+    expect(created.path).toBe(path)
+    expect(created.scenario).toBe('code')
+    expect(created.kind).toBe('taste')
+    expect(created.when).toEqual(['when writing components'])
+    expect(created.applies).toEqual({ scenarios: ['code'], nodes: ['review'] })
+    expect(created.author).toBe('user')
+
+    const duplicate = await memory.write(path, { body: 'again' })
+    expect(duplicate).toMatchObject({ success: false, code: MEMORY_CODE.ALREADY_EXISTS })
+
+    const invalid = await memory.write('scenarios/code/taste/NotSlug.md', { body: 'x' })
+    expect(invalid).toMatchObject({ success: false, code: MEMORY_CODE.INVALID_PATH })
+
+    const missing = await memory.update(
+      'scenarios/code/taste/missing.md',
+      { body: 'x' },
+      { expectedFingerprint: 'x' },
+    )
+    expect(missing).toMatchObject({ success: false, code: MEMORY_CODE.NOT_FOUND })
+  })
+
+  test('updates a leaf with fingerprint protection', async () => {
+    const root = memoryRoot()
+    const memory = createMemory({ root })
+    const path = 'scenarios/code/taste/code-development-norms.md'
+    const created = leafOf(await memory.write(path, { body: 'one' }))
+    const updated = leafOf(
+      await memory.update(
+        path,
+        { body: 'two', status: 'retired' },
+        { expectedFingerprint: created.fingerprint },
+      ),
+    )
+
+    expect(updated.revision).toBe(2)
+    expect(updated.created).toBe(created.created)
+    expect(updated.body).toBe('two')
+    expect(updated.status).toBe('retired')
+    expect(updated.author).toBe(created.author)
+    expect(updated.fingerprint).not.toBe(created.fingerprint)
+    expect(leafOf(await memory.read(path))).toEqual(updated)
+  })
+
+  test('rejects an update after a manual edit and accepts a retry with the new fingerprint', async () => {
+    const root = memoryRoot()
+    const memory = createMemory({ root })
+    const path = 'scenarios/code/taste/code-development-norms.md'
+    await memory.write(path, { body: 'one' })
+    const before = leafOf(await memory.read(path))
+    const file = join(root, path)
+    writeFileSync(file, readFileSync(file, 'utf8').replace('one', 'user edit'))
+
+    const conflict = await memory.update(
+      path,
+      { body: 'agent edit' },
+      { expectedFingerprint: before.fingerprint },
+    )
+    expect(conflict).toMatchObject({ success: false, code: MEMORY_CODE.CONFLICT })
+
+    const after = leafOf(await memory.read(path))
+    expect(after.body).toContain('user edit')
+    expect(after.fingerprint).not.toBe(before.fingerprint)
+
+    const retried = leafOf(
+      await memory.update(
+        path,
+        { body: 'agent edit' },
+        { expectedFingerprint: after.fingerprint },
+      ),
+    )
+    expect(retried.body).toBe('agent edit')
+    expect(retried.revision).toBe(2)
   })
 })

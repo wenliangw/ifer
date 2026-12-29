@@ -8,7 +8,7 @@ into a plan before execution and executes that plan with verifiable outcomes.
 > **Status: early development.** The design is written down in [`docs/`](docs/), currently in
 > Chinese. Five packages exist so far: `@ifer-ai/config`, `@ifer-ai/logger`,
 > `@ifer-ai/llm`, `@ifer-ai/command` and `@ifer-ai/memory`; all are private to the workspace and
-> not published to npm yet. Memory has a read-only tree slice; the runtime, roadmap and host
+> not published to npm yet. Memory has a read/write tree slice; the runtime, roadmap and host
 > layers are still at the design stage.
 
 ## Design in brief
@@ -174,7 +174,7 @@ writes logs.
 File-backed memory tree. A leaf is one Markdown file at
 `scenarios/<scenario>/<kind>/<area...>.md`; the path is its identity, and `scenario` / `kind`
 are derived from that path. Folders are pure scope containers with no summaries or metadata.
-The package currently exposes a read-only tree; write, split and the memory pipeline come in
+The package exposes read/list/check plus write/update; split and the memory pipeline come in
 later slices.
 
 ```ts
@@ -193,6 +193,10 @@ if (leaf.success) {
 await tree.list()
 await tree.check() // invalid paths/frontmatter; valid leaves stay usable
 ```
+
+`write(path, input)` creates a new leaf and its missing parent folders. `update(path, input,
+{ expectedFingerprint })` patches an existing leaf; a stale fingerprint fails with
+`MEMORY_CONFLICT`, so a user edit is never silently overwritten.
 
 Leaf frontmatter carries only the semantic fields: `when`, `applies`, `status`, `archive`,
 `author`, `created`, `updated`, `revision`, `supersedes` and `source` (unknown top-level

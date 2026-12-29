@@ -1,4 +1,4 @@
-import { parse } from 'yaml'
+import { parse, stringify } from 'yaml'
 import {
   MEMORY_APPLIES_KEYS,
   MEMORY_AUTHORS,
@@ -186,4 +186,23 @@ export function parseMemoryFile(text: string, pathInfo: MemoryPathInfo): MemoryP
   } catch (error) {
     return { ok: false, reason: messageOf(error) }
   }
+}
+
+/** Serializes a leaf as YAML frontmatter plus its Markdown body. */
+export function serializeMemoryFile(leaf: MemoryLeaf): string {
+  const frontmatter: Record<string, unknown> = {
+    when: leaf.when,
+    applies: leaf.applies,
+    status: leaf.status,
+    archive: leaf.archive,
+    author: leaf.author,
+    created: leaf.created,
+    updated: leaf.updated,
+    revision: leaf.revision,
+    ...(leaf.supersedes !== undefined ? { supersedes: leaf.supersedes } : {}),
+    ...(leaf.source !== undefined ? { source: leaf.source } : {}),
+    ...(leaf.extra ?? {}),
+  }
+  const yaml = stringify(frontmatter).trimEnd()
+  return `---\n${yaml}\n---\n${leaf.body}`
 }
