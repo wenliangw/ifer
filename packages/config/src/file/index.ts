@@ -3,11 +3,11 @@ import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync 
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { parseDocument } from 'yaml'
-import { CONFIG_CODE } from '../constants/codes.ts'
-import { CONFIG_DIR_NAME, CONFIG_FILE_NAME } from '../constants/paths.ts'
-import { isMapping } from '../lookup/lookup.ts'
-import type { ConfigCode } from '../types/codes.ts'
-import type { FileRead, WriteOutcome } from '../types/file.ts'
+import { CONFIG_CODE } from '../constants/index.ts'
+import { CONFIG_DIR_NAME, CONFIG_FILE_NAME } from '../constants/index.ts'
+import { isMapping } from '../lookup/index.ts'
+import type { ConfigCode } from '../types/index.ts'
+import type { FileRead, WriteOutcome } from '../types/index.ts'
 
 export function defaultConfigFile(home: string = homedir()): string {
   return join(home, CONFIG_DIR_NAME, CONFIG_FILE_NAME)

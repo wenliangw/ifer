@@ -1,6 +1,6 @@
-import { checkFile } from './check/check.ts'
-import { readValue } from './read/read.ts'
-import { writeValue } from './write/write.ts'
+import { checkFile } from './check/index.ts'
+import { readValue } from './read/index.ts'
+import { writeValue } from './write/index.ts'
 import { resolveContext } from './context.ts'
 import {
   absolutePathOf,
@@ -8,8 +8,8 @@ import {
   displayPathOf,
   relativePathTo,
   rootNameOf,
-} from './path/path.ts'
-import type { Config, CreateConfigOptions } from '../types/config.ts'
+} from './path/index.ts'
+import type { Config, CreateConfigOptions } from '../types/index.ts'
 
 /**
  * Builds the config surface over one YAML file. Paths are resolved once here, so every

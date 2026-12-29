@@ -1,4 +1,4 @@
-import type { CommandDefinition } from '../types/command.ts'
+import type { CommandDefinition } from '../types/index.ts'
 
 /** The tool definitions exposed to the model. */
 export const COMMAND_DEFINITIONS: readonly CommandDefinition[] = [

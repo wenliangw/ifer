@@ -1,6 +1,6 @@
-import { CONFIG_CODE } from '../constants/codes.ts'
-import type { ConfigCode } from '../types/codes.ts'
-import type { ConfigResult } from '../types/config.ts'
+import { CONFIG_CODE } from '../constants/index.ts'
+import type { ConfigCode } from '../types/index.ts'
+import type { ConfigResult } from '../types/index.ts'
 
 /** Success: the value with info-level log metadata. */
 export function success<T>(data: T): ConfigResult<T> {

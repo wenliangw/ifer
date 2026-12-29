@@ -1,4 +1,4 @@
-import type { LogEntry, Output } from '../types/entry.ts'
+import type { LogEntry, Output } from '../types/index.ts'
 
 /** Writes one JSON object per entry to stderr; the default output. */
 export function toStderr(entry: LogEntry): void {

@@ -1,6 +1,6 @@
-import { LLM_CODE } from '../constants/codes.ts'
-import type { LLMCode } from '../types/codes.ts'
-import type { LLMResult } from '../types/result.ts'
+import { LLM_CODE } from '../constants/index.ts'
+import type { LLMCode } from '../types/index.ts'
+import type { LLMResult } from '../types/index.ts'
 
 /** Success result: data plus info-level log metadata. */
 export function successResult<T>(data: T): LLMResult<T> {

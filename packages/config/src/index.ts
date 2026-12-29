@@ -6,8 +6,8 @@
  * both belong to the host.
  */
 
-export { CONFIG_CODE } from './constants/codes.ts'
-export { createConfig } from './core/create.ts'
-export type { ConfigCode } from './types/codes.ts'
-export type { Config, ConfigResult, CreateConfigOptions } from './types/config.ts'
-export type { ConfigIssue } from './types/issue.ts'
+export { CONFIG_CODE } from './constants/index.ts'
+export { createConfig } from './core/index.ts'
+export type { ConfigCode } from './types/index.ts'
+export type { Config, ConfigResult, CreateConfigOptions } from './types/index.ts'
+export type { ConfigIssue } from './types/index.ts'

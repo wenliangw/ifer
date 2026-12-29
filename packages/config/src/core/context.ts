@@ -1,7 +1,7 @@
 import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { defaultConfigFile } from '../file/file.ts'
-import type { CoreContext } from '../types/context.ts'
+import { defaultConfigFile } from '../file/index.ts'
+import type { CoreContext } from '../types/index.ts'
 
 /** Expands a leading `~` or `~/` to the home directory; other paths pass through. */
 function expandHome(file: string): string {

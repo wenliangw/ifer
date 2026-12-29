@@ -1,4 +1,4 @@
-import type { ToolCall, ToolCallDraft } from '../types/tool.ts'
+import type { ToolCall, ToolCallDraft } from '../types/index.ts'
 
 /**
  * Converts collected tool call drafts to final calls in index order. Returns undefined when

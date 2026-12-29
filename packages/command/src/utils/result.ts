@@ -1,6 +1,5 @@
-import { COMMAND_CODE } from '../constants/codes.ts'
-import type { CommandCode } from '../types/codes.ts'
-import type { CommandResult } from '../types/result.ts'
+import { COMMAND_CODE } from '../constants/index.ts'
+import type { CommandCode, CommandResult } from '../types/index.ts'
 
 /** Wraps tool JSON data as an expected success result. */
 export function successResult(data: Readonly<Record<string, unknown>>): CommandResult {

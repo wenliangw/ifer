@@ -1,7 +1,7 @@
 import { lstatSync, realpathSync, statSync } from 'node:fs'
 import { dirname, isAbsolute, relative, resolve, sep } from 'node:path'
-import type { SafePathResult } from '../../types/path.ts'
-import { messageOf } from '../../utils/errors.ts'
+import type { SafePathResult } from '../../types/index.ts'
+import { messageOf } from '../../utils/index.ts'
 
 function isInside(root: string, target: string): boolean {
   const rel = relative(root, target)

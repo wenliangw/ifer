@@ -7,5 +7,5 @@
  * Types are exported separately from `@ifer-ai/logger/types`.
  */
 
-export { createLogger } from './logger/logger.ts'
+export { createLogger } from './logger/index.ts'
 export { toArray, toLines, toStderr } from './output/index.ts'

@@ -1,8 +1,8 @@
 import type { Config } from '@ifer-ai/config'
-import { LLM_CODE } from '../constants/codes.ts'
-import { LLM_ACTIVE_KEY, LLM_CONFIG_SECTION } from '../constants/config.ts'
-import { recordOf } from '../utils/json.ts'
-import { failureResult, successResult } from '../utils/result.ts'
+import { LLM_CODE } from '../constants/index.ts'
+import { LLM_ACTIVE_KEY, LLM_CONFIG_SECTION } from '../constants/index.ts'
+import { recordOf } from '../utils/index.ts'
+import { failureResult, successResult } from '../utils/index.ts'
 import type {
   LLMConfig,
   LLMModelConfig,
@@ -10,8 +10,8 @@ import type {
   LLMProtocol,
   ModelResolution,
   ModelsResolution,
-} from '../types/config.ts'
-import type { LLMResult } from '../types/result.ts'
+} from '../types/index.ts'
+import type { LLMResult } from '../types/index.ts'
 
 function isNonEmptyString(value: unknown): value is string {
   return typeof value === 'string' && value.length > 0

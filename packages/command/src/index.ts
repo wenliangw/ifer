@@ -7,14 +7,14 @@
  * the model and owns logging, rendering and timing.
  */
 
-export { COMMAND_CODE } from './constants/codes.ts'
-export { createCommand } from './core/create.ts'
+export { COMMAND_CODE } from './constants/index.ts'
+export { createCommand } from './core/index.ts'
 export type {
   Command,
+  CommandCode,
   CommandDefinition,
   CommandExecuteOptions,
   CommandName,
   CommandOptions,
-} from './types/command.ts'
-export type { CommandCode } from './types/codes.ts'
-export type { CommandResult } from './types/result.ts'
+  CommandResult,
+} from './types/index.ts'

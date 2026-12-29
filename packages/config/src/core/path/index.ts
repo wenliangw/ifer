@@ -1,5 +1,5 @@
 import { basename, dirname, isAbsolute, relative } from 'node:path'
-import type { CoreContext } from '../../types/context.ts'
+import type { CoreContext } from '../../types/index.ts'
 
 /** Absolute path of the config file; safe for file operations. */
 export function absolutePathOf(context: CoreContext): string {

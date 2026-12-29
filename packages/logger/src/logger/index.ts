@@ -1,6 +1,5 @@
 import { toStderr } from '../output/index.ts'
-import type { LogEntry, LogType } from '../types/entry.ts'
-import type { Logger, LoggerOptions } from '../types/logger.ts'
+import type { LogEntry, LogType, Logger, LoggerOptions } from '../types/index.ts'
 
 /**
  * Creates a logger that forwards each entry to `options.output`, defaulting to `toStderr`.

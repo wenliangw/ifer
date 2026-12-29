@@ -1,9 +1,9 @@
-import { CONFIG_CODE } from '../../constants/codes.ts'
-import { writeConfig } from '../../file/file.ts'
-import { segmentsOf } from '../../lookup/lookup.ts'
+import { CONFIG_CODE } from '../../constants/index.ts'
+import { writeConfig } from '../../file/index.ts'
+import { segmentsOf } from '../../lookup/index.ts'
 import { failure, reasonFrom, success } from '../result.ts'
-import type { ConfigResult } from '../../types/config.ts'
-import type { CoreContext } from '../../types/context.ts'
+import type { ConfigResult } from '../../types/index.ts'
+import type { CoreContext } from '../../types/index.ts'
 
 /**
  * Sets the value behind a dot path and writes the file back.

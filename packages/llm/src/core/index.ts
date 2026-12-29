@@ -4,9 +4,9 @@ import {
   modelInfosOf,
   readModelCatalog,
   setActiveModel,
-} from '../config/model.ts'
-import { streamChat } from '../stream/stream.ts'
-import type { LLM, LLMModelManager } from '../types/llm.ts'
+} from '../config/index.ts'
+import { streamChat } from '../stream/index.ts'
+import type { LLM, LLMModelManager } from '../types/index.ts'
 
 /**
  * Creates a model client over the injected config instance. Config errors do not throw:
