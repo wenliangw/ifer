@@ -28,6 +28,29 @@ function testConfig(overrides: Partial<LLMModelConfig> = {}): LLMConfig {
   }
 }
 
+function catalogConfig(): LLMConfig {
+  return {
+    default: 'fast',
+    models: {
+      fast: {
+        displayName: 'Fast Chat',
+        baseUrl: 'https://fast.example/v1',
+        model: 'fast-model',
+        apiKey: 'secret-fast',
+        description: 'quick model',
+        contextLength: 128000,
+      },
+      claude: {
+        protocol: 'claude',
+        baseUrl: 'https://api.anthropic.com',
+        model: 'claude-model',
+        apiKey: 'secret-claude',
+        maxOutputTokens: 4096,
+      },
+    },
+  }
+}
+
 function sseResponse(events: readonly unknown[], done = true): Response {
   const lines = events.map((event) => `data: ${JSON.stringify(event)}\n\n`)
   if (done) {
@@ -609,6 +632,95 @@ describe('claude protocol', () => {
         code: LLM_CODE.INVALID_CONFIG,
         logType: 'error',
         reason: 'llm.models.claude.maxOutputTokens is required for the claude protocol',
+      },
+    ])
+    expect(calls).toHaveLength(0)
+  })
+})
+
+describe('models', () => {
+  test('lists configured models without credentials', () => {
+    const llm = createLLM(catalogConfig())
+    const models = llm.listModels()
+
+    expect(models).toEqual([
+      {
+        id: 'fast',
+        displayName: 'Fast Chat',
+        description: 'quick model',
+        contextLength: 128000,
+        protocol: 'openai',
+        model: 'fast-model',
+        isDefault: true,
+      },
+      {
+        id: 'claude',
+        displayName: 'claude-model',
+        protocol: 'claude',
+        model: 'claude-model',
+        isDefault: false,
+      },
+    ])
+    expect(JSON.stringify(models)).not.toContain('secret')
+  })
+
+  test('lists nothing when configuration is invalid', () => {
+    const llm = createLLM({ default: 'missing', models: {} })
+    expect(llm.listModels()).toEqual([])
+  })
+
+  test('uses the selected model for one stream call', async () => {
+    const calls = stubFetch(() =>
+      sseResponse(
+        [
+          { type: 'message_start', message: { usage: { input_tokens: 1, output_tokens: 0 } } },
+          {
+            type: 'message_delta',
+            delta: { stop_reason: 'end_turn' },
+            usage: { output_tokens: 1 },
+          },
+          { type: 'message_stop' },
+        ],
+        false,
+      ),
+    )
+    const llm = createLLM(catalogConfig())
+    const chunks = await collect(
+      llm,
+      { messages: [{ role: 'user', content: 'hi' }] },
+      { modelId: 'claude' },
+    )
+
+    expect(chunks).toEqual([
+      { type: 'usage', inputTokens: 1, outputTokens: 1 },
+      { type: 'finish', reason: 'stop' },
+    ])
+    expect(calls).toHaveLength(1)
+    expect(calls[0]?.url).toBe('https://api.anthropic.com/v1/messages')
+    expect(calls[0]?.init?.headers).toMatchObject({
+      'x-api-key': 'secret-claude',
+      'anthropic-version': '2023-06-01',
+    })
+    const body = JSON.parse(String(calls[0]?.init?.body)) as Record<string, unknown>
+    expect(body['model']).toBe('claude-model')
+    expect(body['max_tokens']).toBe(4096)
+  })
+
+  test('reports an unknown modelId without fetching', async () => {
+    const calls = stubFetch(() => sseResponse([]))
+    const llm = createLLM(catalogConfig())
+    const chunks = await collect(
+      llm,
+      { messages: [{ role: 'user', content: 'hi' }] },
+      { modelId: 'missing' },
+    )
+
+    expect(chunks).toEqual([
+      {
+        type: 'error',
+        code: LLM_CODE.INVALID_REQUEST,
+        logType: 'error',
+        reason: 'model missing is not configured',
       },
     ])
     expect(calls).toHaveLength(0)

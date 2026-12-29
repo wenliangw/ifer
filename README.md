@@ -115,20 +115,24 @@ and `tool_result` messages to Claude's shapes and sends `x-api-key` plus `anthro
 import { createLLM } from '@ifer-ai/llm'
 
 const llm = createLLM(llmConfig) // data from config.get('llm')
+const models = llm.listModels() // { id, displayName, description?, contextLength?, protocol, model, isDefault }[]
+
 for await (const chunk of llm.stream({
   messages: [{ role: 'user', content: 'hi' }],
   tools: [{ name: 'lookup', description: '...', parameters: { type: 'object' } }],
-})) {
+}, { modelId: 'deepseek-chat' })) { // the user's selected id from models; omitted -> default
   if (chunk.type === 'text') {
     process.stdout.write(chunk.delta)
   }
 }
 ```
 
-`stream()` yields `text` / `reasoning` deltas, complete `tool-call` chunks (arguments stay the
-raw JSON string), optional `usage`, then either `finish` or a terminal `error` chunk. Expected
-failures carry `LLM_*` codes in the `LogResult` shape and never throw. Tool call fragments are
-assembled in this package; only the configured `default` model is used in v0.
+`listModels()` returns the configured catalog for a model picker without credentials or base
+URLs. Pass a chosen `modelId` to `stream()`; omitting it uses the config's `default`. `stream()`
+yields `text` / `reasoning` deltas, complete `tool-call` chunks (arguments stay the raw JSON
+string), optional `usage`, then either `finish` or a terminal `error` chunk. Expected failures
+carry `LLM_*` codes in the `LogResult` shape and never throw. Tool call fragments are assembled
+in this package.
 
 ## Documentation
 

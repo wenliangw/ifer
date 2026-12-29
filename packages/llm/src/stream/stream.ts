@@ -2,7 +2,7 @@ import { LLM_CODE } from '../constants/codes.ts'
 import { DEFAULT_TIMEOUT_MS, ERROR_BODY_LIMIT } from '../constants/defaults.ts'
 import type { LLMChunk } from '../types/chunk.ts'
 import type { LLMCode } from '../types/codes.ts'
-import type { ModelResolution } from '../types/config.ts'
+import type { ModelsResolution } from '../types/config.ts'
 import type { LLMHttpRequest, LLMRequest, LLMStreamOptions } from '../types/request.ts'
 import { claudeChunksOf, claudeRequestOf } from '../request/claude.ts'
 import { errorChunk, messageOf } from '../utils/errors.ts'
@@ -42,7 +42,7 @@ function bodyReason(text: string): string {
  * call deltas before they are emitted.
  */
 export async function* streamChat(
-  resolution: ModelResolution,
+  resolution: ModelsResolution,
   request: LLMRequest,
   options: LLMStreamOptions = {},
 ): AsyncGenerator<LLMChunk, void, void> {
@@ -50,7 +50,12 @@ export async function* streamChat(
     yield errorChunk(LLM_CODE.INVALID_CONFIG, resolution.reason)
     return
   }
-  const model = resolution.model
+  const modelId = options.modelId ?? resolution.defaultId
+  const model = resolution.models.get(modelId)
+  if (model === undefined) {
+    yield errorChunk(LLM_CODE.INVALID_REQUEST, `model ${modelId} is not configured`)
+    return
+  }
   const protocol = model.protocol ?? 'openai'
   let prepared: LLMHttpRequest
   try {

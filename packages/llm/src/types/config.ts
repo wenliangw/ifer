@@ -34,7 +34,34 @@ export interface LLMConfig {
   readonly models: Readonly<Record<string, LLMModelConfig>>
 }
 
-/** Result of resolving the default model from untrusted config data. */
+/** A configured model exposed for selection; credentials and base URLs are omitted. */
+export interface LLMModelInfo {
+  /** Stable model id: the key in `llm.models`. */
+  readonly id: string
+  /** Display name; falls back to the API model id when `displayName` is absent. */
+  readonly displayName: string
+  /** Optional human-readable description. */
+  readonly description?: string
+  /** Context window in tokens, when configured. */
+  readonly contextLength?: number
+  /** Request protocol used by this model. */
+  readonly protocol: LLMProtocol
+  /** API model id sent in requests. */
+  readonly model: string
+  /** Whether this profile is the `llm.default`. */
+  readonly isDefault: boolean
+}
+
+/** Result of resolving and validating one model profile. */
 export type ModelResolution =
   | { readonly ok: true; readonly model: LLMModelConfig }
+  | { readonly ok: false; readonly reason: string }
+
+/** Result of resolving and validating the whole model catalog. */
+export type ModelsResolution =
+  | {
+      readonly ok: true
+      readonly defaultId: string
+      readonly models: ReadonlyMap<string, LLMModelConfig>
+    }
   | { readonly ok: false; readonly reason: string }

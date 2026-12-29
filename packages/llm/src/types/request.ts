@@ -11,6 +11,8 @@ export interface LLMRequest {
 
 /** Options for one streaming chat completion call. */
 export interface LLMStreamOptions {
+  /** Id of the model profile to use (a key of `llm.models`); defaults to the config's `default`. */
+  readonly modelId?: string
   /** Cancels the HTTP request and the stream; the stream ends with an `LLM_ABORTED` error chunk. */
   readonly signal?: AbortSignal
 }
