@@ -1,13 +1,17 @@
 /**
- * Codes carried by an LLM error chunk.
+ * Codes carried by LLM results and error chunks.
  *
  * They are machine identifiers: the host maps them to wording and decides what to retry.
  */
 export const LLM_CODE = {
+  /** The operation succeeded. */
+  SUCCESS: 'LLM_SUCCESS',
   /** The `llm` configuration does not match the required shape. */
   INVALID_CONFIG: 'LLM_INVALID_CONFIG',
   /** The request cannot be expressed in the selected protocol. */
   INVALID_REQUEST: 'LLM_INVALID_REQUEST',
+  /** Writing the active model id through the injected config failed. */
+  CONFIG_WRITE_FAILED: 'LLM_CONFIG_WRITE_FAILED',
   /** The HTTP request failed before a response arrived (DNS, network, TLS). */
   REQUEST_FAILED: 'LLM_REQUEST_FAILED',
   /** The provider answered with a non-2xx HTTP status. */

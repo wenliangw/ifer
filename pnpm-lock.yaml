@@ -62,6 +62,9 @@ importers:
 
   packages/llm:
     dependencies:
+      '@ifer-ai/config':
+        specifier: workspace:*
+        version: link:../config
       '@ifer-ai/logger':
         specifier: workspace:*
         version: link:../logger

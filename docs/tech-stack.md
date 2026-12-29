@@ -169,7 +169,7 @@ packages/
   llm/                 `@ifer-ai/llm` —— OpenAI 兼容与 Claude Messages 协议的流式对话与 tool_call 解析
 ```
 
-最初的 `protocol` / `host/runtime` 骨架已随 2026-12 的结构重建删除。当前 `config` 与 `llm` 只依赖 `@ifer-ai/logger` 的类型（`config` 另依赖 `yaml`），`logger` 无依赖；loop / memory / roadmap 还没有代码。
+最初的 `protocol` / `host/runtime` 骨架已随 2026-12 的结构重建删除。当前 `config` 依赖 `yaml` 与 `@ifer-ai/logger` 的类型；`llm` 依赖 `@ifer-ai/config` 与 `@ifer-ai/logger` 的类型（`import type`，运行时擦除）；`logger` 无依赖；loop / memory / roadmap 还没有代码。
 
 ## 5. 依赖预算
 

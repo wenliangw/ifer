@@ -52,12 +52,12 @@ import { createConfig } from '@ifer-ai/config'
 
 const config = createConfig({ file: '.ifer/config.yaml' })
 
-const result = config.get<string>('llm.default')
+const result = config.get<string>('llm.active')
 if (result.success) {
   console.log(result.data)
 }
 
-config.write('llm.default', 'deepseek-chat')
+config.write('llm.active', 'deepseek-chat')
 config.check() // []
 ```
 
@@ -92,7 +92,7 @@ The `llm` section of the user-level config is a model catalog:
 
 ```yaml
 llm:
-  default: deepseek-chat
+  active: deepseek-chat
   models:
     deepseek-chat:
       displayName: DeepSeek Chat
@@ -100,7 +100,7 @@ llm:
       baseUrl: https://api.deepseek.com/v1
       model: deepseek-chat
       apiKey: sk-...
-      description: default chat model
+      description: primary chat model
       contextLength: 131072
       maxOutputTokens: 8192
       timeoutMs: 60000
@@ -114,21 +114,27 @@ and `tool_result` messages to Claude's shapes and sends `x-api-key` plus `anthro
 ```ts
 import { createLLM } from '@ifer-ai/llm'
 
-const llm = createLLM(llmConfig) // data from config.get('llm')
-const models = llm.listModels() // { id, displayName, description?, contextLength?, protocol, model, isDefault }[]
+const llm = createLLM(config) // injected @ifer-ai/config instance
+const models = llm.model.list() // { id, displayName, description?, contextLength?, protocol, model, isActive }[]
+
+llm.model.set('deepseek-chat') // validates and persists llm.active through config
+const active = llm.model.get() // currently active model metadata
 
 for await (const chunk of llm.stream({
   messages: [{ role: 'user', content: 'hi' }],
   tools: [{ name: 'lookup', description: '...', parameters: { type: 'object' } }],
-}, { modelId: 'deepseek-chat' })) { // the user's selected id from models; omitted -> default
+})) {
   if (chunk.type === 'text') {
     process.stdout.write(chunk.delta)
   }
 }
 ```
 
-`listModels()` returns the configured catalog for a model picker without credentials or base
-URLs. Pass a chosen `modelId` to `stream()`; omitting it uses the config's `default`. `stream()`
+`createLLM` takes an injected `@ifer-ai/config` instance and imports only its `Config` type;
+config errors surface as failed results/stream error chunks instead of throwing.
+`llm.model.list()` returns the configured catalog for a model picker without credentials or
+base URLs. `llm.model.get()` returns the active model; `llm.model.set(id)` validates the id and
+persists `llm.active` through the injected config. `stream()` always uses the active model and
 yields `text` / `reasoning` deltas, complete `tool-call` chunks (arguments stay the raw JSON
 string), optional `usage`, then either `finish` or a terminal `error` chunk. Expected failures
 carry `LLM_*` codes in the `LogResult` shape and never throw. Tool call fragments are assembled

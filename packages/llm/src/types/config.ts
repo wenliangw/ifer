@@ -28,8 +28,8 @@ export interface LLMModelConfig {
 
 /** The `llm` section of the user-level config: a model catalog and the active model id. */
 export interface LLMConfig {
-  /** Id of the model profile to use; must be a key of `models`. */
-  readonly default: string
+  /** Id of the currently active model; must be a key of `models`. */
+  readonly active: string
   /** Model profiles keyed by stable id. */
   readonly models: Readonly<Record<string, LLMModelConfig>>
 }
@@ -48,8 +48,8 @@ export interface LLMModelInfo {
   readonly protocol: LLMProtocol
   /** API model id sent in requests. */
   readonly model: string
-  /** Whether this profile is the `llm.default`. */
-  readonly isDefault: boolean
+  /** Whether this profile is the `llm.active` model. */
+  readonly isActive: boolean
 }
 
 /** Result of resolving and validating one model profile. */
@@ -61,7 +61,7 @@ export type ModelResolution =
 export type ModelsResolution =
   | {
       readonly ok: true
-      readonly defaultId: string
+      readonly activeId: string
       readonly models: ReadonlyMap<string, LLMModelConfig>
     }
   | { readonly ok: false; readonly reason: string }

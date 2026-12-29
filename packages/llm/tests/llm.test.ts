@@ -1,3 +1,8 @@
+import { mkdtempSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { createConfig } from '@ifer-ai/config'
+import type { Config } from '@ifer-ai/config'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { LLM_CODE, createLLM } from '../src/index.ts'
 import type {
@@ -16,7 +21,7 @@ afterEach(() => {
 
 function testConfig(overrides: Partial<LLMModelConfig> = {}): LLMConfig {
   return {
-    default: 'test',
+    active: 'test',
     models: {
       test: {
         baseUrl: 'https://example.test/v1',
@@ -30,7 +35,7 @@ function testConfig(overrides: Partial<LLMModelConfig> = {}): LLMConfig {
 
 function catalogConfig(): LLMConfig {
   return {
-    default: 'fast',
+    active: 'fast',
     models: {
       fast: {
         displayName: 'Fast Chat',
@@ -49,6 +54,20 @@ function catalogConfig(): LLMConfig {
       },
     },
   }
+}
+
+function configWith(llm: LLMConfig): Config {
+  const file = join(mkdtempSync(join(tmpdir(), 'ifer-llm-')), 'config.yaml')
+  const config = createConfig({ file })
+  const result = config.write('llm', llm)
+  if (!result.success) {
+    throw new Error(`failed to seed config: ${result.code}`)
+  }
+  return config
+}
+
+function makeLLM(llm: LLMConfig): LLM {
+  return createLLM(configWith(llm))
 }
 
 function sseResponse(events: readonly unknown[], done = true): Response {
@@ -103,7 +122,7 @@ describe('stream', () => {
         },
       ]),
     )
-    const llm = createLLM(testConfig())
+    const llm = makeLLM(testConfig())
     const chunks = await collect(llm, {
       messages: [{ role: 'user', content: 'hi' }],
     })
@@ -162,7 +181,7 @@ describe('stream', () => {
         },
       ]),
     )
-    const llm = createLLM(testConfig())
+    const llm = makeLLM(testConfig())
     const chunks = await collect(llm, {
       messages: [{ role: 'user', content: 'go' }],
     })
@@ -199,7 +218,7 @@ describe('stream', () => {
         parameters: { type: 'object', properties: { a: { type: 'number' } } },
       },
     ]
-    const llm = createLLM(testConfig({ maxOutputTokens: 123 }))
+    const llm = makeLLM(testConfig({ maxOutputTokens: 123 }))
     await collect(llm, { messages, tools })
 
     const init = calls[0]?.init
@@ -235,7 +254,7 @@ describe('stream', () => {
 
   test('reports invalid configuration without fetching', async () => {
     const calls = stubFetch(() => sseResponse([]))
-    const llm = createLLM({ default: 'missing', models: {} })
+    const llm = makeLLM({ active: 'missing', models: {} })
     const chunks = await collect(llm, {
       messages: [{ role: 'user', content: 'hi' }],
     })
@@ -253,7 +272,7 @@ describe('stream', () => {
 
   test('reports HTTP failures as an error chunk', async () => {
     stubFetch(() => new Response('bad gateway', { status: 502 }))
-    const llm = createLLM(testConfig())
+    const llm = makeLLM(testConfig())
     const chunks = await collect(llm, {
       messages: [{ role: 'user', content: 'hi' }],
     })
@@ -272,7 +291,7 @@ describe('stream', () => {
     stubFetch(() => {
       throw new TypeError('fetch failed')
     })
-    const llm = createLLM(testConfig())
+    const llm = makeLLM(testConfig())
     const chunks = await collect(llm, {
       messages: [{ role: 'user', content: 'hi' }],
     })
@@ -295,7 +314,7 @@ describe('stream', () => {
           headers: { 'content-type': 'text/event-stream' },
         }),
     )
-    const llm = createLLM(testConfig())
+    const llm = makeLLM(testConfig())
     const chunks = await collect(llm, {
       messages: [{ role: 'user', content: 'hi' }],
     })
@@ -325,7 +344,7 @@ describe('stream', () => {
         },
       ]),
     )
-    const llm = createLLM(testConfig())
+    const llm = makeLLM(testConfig())
     const chunks = await collect(llm, {
       messages: [{ role: 'user', content: 'hi' }],
     })
@@ -344,7 +363,7 @@ describe('stream', () => {
     stubFetch(() =>
       sseResponse([{ error: { message: 'model overloaded' } }]),
     )
-    const llm = createLLM(testConfig())
+    const llm = makeLLM(testConfig())
     const chunks = await collect(llm, {
       messages: [{ role: 'user', content: 'hi' }],
     })
@@ -370,7 +389,7 @@ describe('stream', () => {
           })
         }),
     )
-    const llm = createLLM(testConfig({ timeoutMs: 20 }))
+    const llm = makeLLM(testConfig({ timeoutMs: 20 }))
     const chunks = await collect(llm, {
       messages: [{ role: 'user', content: 'hi' }],
     })
@@ -396,7 +415,7 @@ describe('stream', () => {
     })
     const controller = new AbortController()
     controller.abort()
-    const llm = createLLM(testConfig())
+    const llm = makeLLM(testConfig())
     const chunks = await collect(
       llm,
       { messages: [{ role: 'user', content: 'hi' }] },
@@ -452,7 +471,7 @@ describe('claude protocol', () => {
         false,
       ),
     )
-    const llm = createLLM(
+    const llm = makeLLM(
       testConfig({
         protocol: 'claude',
         baseUrl: 'https://api.anthropic.com',
@@ -521,7 +540,7 @@ describe('claude protocol', () => {
         false,
       ),
     )
-    const llm = createLLM(
+    const llm = makeLLM(
       testConfig({
         protocol: 'claude',
         baseUrl: 'https://api.anthropic.com',
@@ -574,7 +593,7 @@ describe('claude protocol', () => {
         parameters: { type: 'object', properties: { a: { type: 'number' } } },
       },
     ]
-    const llm = createLLM(
+    const llm = makeLLM(
       testConfig({
         protocol: 'claude',
         baseUrl: 'https://api.anthropic.com',
@@ -611,8 +630,8 @@ describe('claude protocol', () => {
 
   test('requires maxOutputTokens for Claude models', async () => {
     const calls = stubFetch(() => sseResponse([], false))
-    const llm = createLLM({
-      default: 'claude',
+    const llm = makeLLM({
+      active: 'claude',
       models: {
         claude: {
           protocol: 'claude',
@@ -640,8 +659,8 @@ describe('claude protocol', () => {
 
 describe('models', () => {
   test('lists configured models without credentials', () => {
-    const llm = createLLM(catalogConfig())
-    const models = llm.listModels()
+    const llm = makeLLM(catalogConfig())
+    const models = llm.model.list()
 
     expect(models).toEqual([
       {
@@ -651,25 +670,27 @@ describe('models', () => {
         contextLength: 128000,
         protocol: 'openai',
         model: 'fast-model',
-        isDefault: true,
+        isActive: true,
       },
       {
         id: 'claude',
         displayName: 'claude-model',
         protocol: 'claude',
         model: 'claude-model',
-        isDefault: false,
+        isActive: false,
       },
     ])
     expect(JSON.stringify(models)).not.toContain('secret')
+    expect(llm.model.get()).toMatchObject({ id: 'fast', isActive: true })
   })
 
   test('lists nothing when configuration is invalid', () => {
-    const llm = createLLM({ default: 'missing', models: {} })
-    expect(llm.listModels()).toEqual([])
+    const llm = makeLLM({ active: 'missing', models: {} })
+    expect(llm.model.list()).toEqual([])
+    expect(llm.model.get()).toBeUndefined()
   })
 
-  test('uses the selected model for one stream call', async () => {
+  test('sets the active model and uses it for streaming', async () => {
     const calls = stubFetch(() =>
       sseResponse(
         [
@@ -684,12 +705,28 @@ describe('models', () => {
         false,
       ),
     )
-    const llm = createLLM(catalogConfig())
-    const chunks = await collect(
-      llm,
-      { messages: [{ role: 'user', content: 'hi' }] },
-      { modelId: 'claude' },
-    )
+    const config = configWith(catalogConfig())
+    const llm = createLLM(config)
+    const selected = llm.model.set('claude')
+
+    expect(selected).toEqual({
+      success: true,
+      data: {
+        id: 'claude',
+        displayName: 'claude-model',
+        protocol: 'claude',
+        model: 'claude-model',
+        isActive: true,
+      },
+      code: LLM_CODE.SUCCESS,
+      logType: 'info',
+    })
+    expect(config.get<string>('llm.active')).toMatchObject({ success: true, data: 'claude' })
+    expect(llm.model.get()).toMatchObject({ id: 'claude', isActive: true })
+
+    const chunks = await collect(llm, {
+      messages: [{ role: 'user', content: 'hi' }],
+    })
 
     expect(chunks).toEqual([
       { type: 'usage', inputTokens: 1, outputTokens: 1 },
@@ -706,23 +743,18 @@ describe('models', () => {
     expect(body['max_tokens']).toBe(4096)
   })
 
-  test('reports an unknown modelId without fetching', async () => {
+  test('reports an unknown model without fetching', () => {
     const calls = stubFetch(() => sseResponse([]))
-    const llm = createLLM(catalogConfig())
-    const chunks = await collect(
-      llm,
-      { messages: [{ role: 'user', content: 'hi' }] },
-      { modelId: 'missing' },
-    )
+    const llm = makeLLM(catalogConfig())
+    const result = llm.model.set('missing')
 
-    expect(chunks).toEqual([
-      {
-        type: 'error',
-        code: LLM_CODE.INVALID_REQUEST,
-        logType: 'error',
-        reason: 'model missing is not configured',
-      },
-    ])
+    expect(result).toEqual({
+      success: false,
+      data: null,
+      code: LLM_CODE.INVALID_REQUEST,
+      logType: 'error',
+      reason: 'model missing is not configured',
+    })
     expect(calls).toHaveLength(0)
   })
 })

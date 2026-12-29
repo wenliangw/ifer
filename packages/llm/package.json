@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "dependencies": {
+    "@ifer-ai/config": "workspace:*",
     "@ifer-ai/logger": "workspace:*"
   },
   "exports": {

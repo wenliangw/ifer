@@ -1,4 +1,8 @@
+import type { Config } from '@ifer-ai/config'
+import { LLM_CODE } from '../constants/codes.ts'
+import { LLM_ACTIVE_KEY, LLM_CONFIG_SECTION } from '../constants/config.ts'
 import { recordOf } from '../utils/json.ts'
+import { failureResult, successResult } from '../utils/result.ts'
 import type {
   LLMConfig,
   LLMModelConfig,
@@ -7,6 +11,7 @@ import type {
   ModelResolution,
   ModelsResolution,
 } from '../types/config.ts'
+import type { LLMResult } from '../types/result.ts'
 
 function isNonEmptyString(value: unknown): value is string {
   return typeof value === 'string' && value.length > 0
@@ -78,22 +83,22 @@ function resolveModel(id: string, raw: Record<string, unknown>): ModelResolution
   return { ok: true, model }
 }
 
-/** Resolves and validates the model catalog from the `llm` config section. */
+/** Resolves and validates the model catalog from a decoded `llm` config section. */
 export function resolveModels(config: LLMConfig): ModelsResolution {
   const root = recordOf(config)
   if (root === undefined) {
     return { ok: false, reason: 'llm config must be a mapping' }
   }
-  const defaultId = root['default']
-  if (!isNonEmptyString(defaultId)) {
-    return { ok: false, reason: 'llm.default must be a non-empty string' }
+  const activeId = root['active']
+  if (!isNonEmptyString(activeId)) {
+    return { ok: false, reason: 'llm.active must be a non-empty string' }
   }
   const rawModels = recordOf(root['models'])
   if (rawModels === undefined) {
     return { ok: false, reason: 'llm.models must be a mapping' }
   }
-  if (!Object.hasOwn(rawModels, defaultId)) {
-    return { ok: false, reason: `llm.models.${defaultId} is missing` }
+  if (!Object.hasOwn(rawModels, activeId)) {
+    return { ok: false, reason: `llm.models.${activeId} is missing` }
   }
   const models = new Map<string, LLMModelConfig>()
   for (const [id, value] of Object.entries(rawModels)) {
@@ -107,7 +112,33 @@ export function resolveModels(config: LLMConfig): ModelsResolution {
     }
     models.set(id, resolution.model)
   }
-  return { ok: true, defaultId, models }
+  return { ok: true, activeId, models }
+}
+
+/** Reads the `llm` section through the injected config and resolves it. */
+export function readModelCatalog(config: Config): ModelsResolution {
+  const result = config.get<LLMConfig>(LLM_CONFIG_SECTION)
+  if (!result.success) {
+    return { ok: false, reason: result.reason ?? result.code }
+  }
+  return resolveModels(result.data)
+}
+
+function modelInfoOf(
+  id: string,
+  model: LLMModelConfig,
+  activeId: string,
+): LLMModelInfo {
+  const protocol: LLMProtocol = model.protocol ?? 'openai'
+  return {
+    id,
+    displayName: model.displayName ?? model.model,
+    protocol,
+    model: model.model,
+    isActive: id === activeId,
+    ...(model.description === undefined ? {} : { description: model.description }),
+    ...(model.contextLength === undefined ? {} : { contextLength: model.contextLength }),
+  }
 }
 
 /** Model metadata for selection; empty when the config did not resolve. */
@@ -117,17 +148,44 @@ export function modelInfosOf(resolution: ModelsResolution): readonly LLMModelInf
   }
   const infos: LLMModelInfo[] = []
   for (const [id, model] of resolution.models) {
-    const protocol: LLMProtocol = model.protocol ?? 'openai'
-    const info: LLMModelInfo = {
-      id,
-      displayName: model.displayName ?? model.model,
-      protocol,
-      model: model.model,
-      isDefault: id === resolution.defaultId,
-      ...(model.description === undefined ? {} : { description: model.description }),
-      ...(model.contextLength === undefined ? {} : { contextLength: model.contextLength }),
-    }
-    infos.push(info)
+    infos.push(modelInfoOf(id, model, resolution.activeId))
   }
   return infos
+}
+
+/** The active model's metadata, or undefined when the catalog did not resolve. */
+export function activeModelInfoOf(
+  resolution: ModelsResolution,
+): LLMModelInfo | undefined {
+  if (!resolution.ok) {
+    return undefined
+  }
+  const model = resolution.models.get(resolution.activeId)
+  if (model === undefined) {
+    return undefined
+  }
+  return modelInfoOf(resolution.activeId, model, resolution.activeId)
+}
+
+/** Switches the active model by writing `llm.active` through the injected config. */
+export function setActiveModel(config: Config, modelId: string): LLMResult<LLMModelInfo> {
+  const resolution = readModelCatalog(config)
+  if (!resolution.ok) {
+    return failureResult<LLMModelInfo>(LLM_CODE.INVALID_CONFIG, resolution.reason)
+  }
+  const model = resolution.models.get(modelId)
+  if (model === undefined) {
+    return failureResult<LLMModelInfo>(
+      LLM_CODE.INVALID_REQUEST,
+      `model ${modelId} is not configured`,
+    )
+  }
+  const written = config.write(LLM_ACTIVE_KEY, modelId)
+  if (!written.success) {
+    return failureResult<LLMModelInfo>(
+      LLM_CODE.CONFIG_WRITE_FAILED,
+      written.reason ?? written.code,
+    )
+  }
+  return successResult(modelInfoOf(modelId, model, modelId))
 }
