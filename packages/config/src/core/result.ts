@@ -1,4 +1,4 @@
-import { CONFIG_CODE } from '../codes/codes.ts'
+import { CONFIG_CODE } from '../constants/codes.ts'
 import type { ConfigCode } from '../types/codes.ts'
 import type { ConfigResult } from '../types/config.ts'
 

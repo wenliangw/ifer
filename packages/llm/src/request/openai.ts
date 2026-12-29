@@ -1,4 +1,4 @@
-import { LLM_CODE } from '../codes/codes.ts'
+import { LLM_CODE } from '../constants/codes.ts'
 import type { LLMChunk, LLMFinishReason, LLMUsage } from '../types/chunk.ts'
 import type { LLMModelConfig } from '../types/config.ts'
 import type { LLMMessage } from '../types/message.ts'

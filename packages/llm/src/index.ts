@@ -5,7 +5,7 @@
  * runtime assembly live in other packages.
  */
 
-export { LLM_CODE } from './codes/codes.ts'
+export { LLM_CODE } from './constants/codes.ts'
 export { createLLM } from './core/create.ts'
 export type { LLMChunk, LLMErrorChunk, LLMFinishReason, LLMUsage } from './types/chunk.ts'
 export type { LLMCode } from './types/codes.ts'

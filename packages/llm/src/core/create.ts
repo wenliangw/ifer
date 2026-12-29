@@ -1,5 +1,5 @@
-import { resolveDefaultModel } from '../model/model.ts'
-import { streamChat } from './stream.ts'
+import { resolveDefaultModel } from '../config/model.ts'
+import { streamChat } from '../stream/stream.ts'
 import type { LLMConfig } from '../types/config.ts'
 import type { LLM } from '../types/llm.ts'
 

@@ -1,4 +1,4 @@
-import { CONFIG_CODE } from '../../codes/codes.ts'
+import { CONFIG_CODE } from '../../constants/codes.ts'
 import { readConfig } from '../../file/file.ts'
 import { getPath, segmentsOf } from '../../lookup/lookup.ts'
 import { failure, reasonFrom, success } from '../result.ts'

@@ -1,12 +1,12 @@
-import { LLM_CODE } from '../codes/codes.ts'
+import { LLM_CODE } from '../constants/codes.ts'
 import type { LLMChunk } from '../types/chunk.ts'
 import type { LLMCode } from '../types/codes.ts'
 import type { ModelResolution } from '../types/config.ts'
 import type { LLMHttpRequest, LLMRequest, LLMStreamOptions } from '../types/request.ts'
-import { claudeChunksOf, claudeRequestOf } from '../claude/claude.ts'
+import { claudeChunksOf, claudeRequestOf } from '../request/claude.ts'
 import { errorChunk, messageOf } from '../errors/errors.ts'
-import { openAIChunksOf, openAIRequestOf } from '../openai/openai.ts'
-import { readSse } from '../sse/sse.ts'
+import { openAIChunksOf, openAIRequestOf } from '../request/openai.ts'
+import { readSse } from './sse.ts'
 
 const DEFAULT_TIMEOUT_MS = 60_000
 const ERROR_BODY_LIMIT = 500
