@@ -1,7 +1,7 @@
 # 路线图 schema v0
 
 > 新 harness 的第二份设计。
-> 上游：[记忆 schema](./memory-schema.md)。本文仍是路线图目标设计，尚未实现；当前 memory 包只实现 file-backed memory tree（散文型 leaf），没有结构型 roadmap 记录。
+> 上游：[记忆 schema](./memory-schema.md)。本文仍是路线图目标设计，尚未实现；当前 memory 包只实现 file-backed memory tree（散文型 leaf），没有结构型 roadmap 记录。`@ifer-ai/runtime` 已落地 session/event log，`@ifer-ai/harness` 已落地最小 record node 适配器（显式 candidate + completed turn source → memory-pipeline）；完整 roadmap/executor/record 类节点仍未实现。
 > 本文定「图长什么样、谁改得动、什么时候算完」，不定装配器与 UI 实现。
 
 ## 0. 一组前提（已在别的文档里定下，这里只引用）

@@ -172,12 +172,12 @@ packages/
   skills/              `@ifer-ai/skills` —— 内置 skill / rules 的只读目录与加载
   memory-pipeline/     `@ifer-ai/memory-pipeline` —— memory-curator 工具调用记忆管道（LLM + memory store tools）
   runtime/             `@ifer-ai/runtime` —— 无 UI 的机械 loop、tool registry、tool dispatch 与 session event log
-  harness/             `@ifer-ai/harness` —— 最小 harness 层（instructions + allowed toolsets + 可选 session turn 生命周期）
+  harness/             `@ifer-ai/harness` —— 最小 harness 层（instructions + allowed toolsets + 可选 session turn 生命周期 + 最小 record node）
 ```
 
 根包 `@ifer-ai/workspace` 仅负责 monorepo workspace 管理。
 
-最初的 `protocol` / `host/runtime` 骨架已随 2026-12 的结构重建删除。当前 `config` 依赖 `yaml` 与 `@ifer-ai/logger` 的类型；`llm` 依赖 `@ifer-ai/config` 与 `@ifer-ai/logger` 的类型；`command` 依赖 `@ifer-ai/logger` 的类型；`memory`、`skills` 依赖 `yaml` 与 `@ifer-ai/logger` 的类型（logger 类型为 `import type`，运行时擦除）；`memory-pipeline` 依赖 `@ifer-ai/memory`、`@ifer-ai/skills`、`@ifer-ai/llm` 与 logger 类型；`logger` 无依赖；`runtime` 依赖 `@ifer-ai/llm` 与 logger 类型；`@ifer-ai/harness` 依赖 `@ifer-ai/runtime` 与 `@ifer-ai/llm`（测试使用 `@ifer-ai/memory`）；根 workspace `@ifer-ai/workspace` 无运行时依赖；全量 host/roadmap 还没有代码；最小 runtime loop、session/event log、tool registry 与 harness 已有。
+最初的 `protocol` / `host/runtime` 骨架已随 2026-12 的结构重建删除。当前 `config` 依赖 `yaml` 与 `@ifer-ai/logger` 的类型；`llm` 依赖 `@ifer-ai/config` 与 `@ifer-ai/logger` 的类型；`command` 依赖 `@ifer-ai/logger` 的类型；`memory`、`skills` 依赖 `yaml` 与 `@ifer-ai/logger` 的类型（logger 类型为 `import type`，运行时擦除）；`memory-pipeline` 依赖 `@ifer-ai/memory`、`@ifer-ai/skills`、`@ifer-ai/llm` 与 logger 类型；`logger` 无依赖；`runtime` 依赖 `@ifer-ai/llm` 与 logger 类型；`@ifer-ai/harness` 依赖 `@ifer-ai/runtime`、`@ifer-ai/llm` 与 `@ifer-ai/memory-pipeline`（测试使用 `@ifer-ai/memory`、`@ifer-ai/skills`）；根 workspace `@ifer-ai/workspace` 无运行时依赖；全量 host/roadmap 还没有代码；最小 runtime loop、session/event log、tool registry 与 harness 已有。
 
 ## 5. 依赖预算
 

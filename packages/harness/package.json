@@ -5,10 +5,12 @@
   "type": "module",
   "dependencies": {
     "@ifer-ai/llm": "workspace:*",
+    "@ifer-ai/memory-pipeline": "workspace:*",
     "@ifer-ai/runtime": "workspace:*"
   },
   "devDependencies": {
-    "@ifer-ai/memory": "workspace:*"
+    "@ifer-ai/memory": "workspace:*",
+    "@ifer-ai/skills": "workspace:*"
   },
   "exports": {
     ".": "./src/index.ts"

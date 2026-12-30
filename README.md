@@ -329,7 +329,8 @@ every candidate; the final plain-text reply becomes the outcome reason.
 
 The minimal agent orchestration layer. It prepends instructions, passes the allowed toolsets to
 `@ifer-ai/runtime`, and can bind to a `Session` to record turn events and derive conversation
-history. It still contains no UI, transport, storage, sandbox, memory routing or runtime loop.
+history. It still contains no UI, transport, storage, sandbox, memory routing, roadmap execution
+or runtime loop.
 
 ```ts
 import { createHarness } from '@ifer-ai/harness'
@@ -348,6 +349,27 @@ delegates to the runtime. With a session, `history` must be omitted; prior messa
 `session.messages()`, and the harness appends `turn/started`, calls the runtime with the session
 and turn id, then appends `turn/completed` or `turn/failed`. Read-only memory tools can be passed
 in; write tools remain reserved for the dedicated memory pipeline.
+
+`createRecordNode({ pipeline, scenario, nodeId })` is the minimal pre-roadmap record adapter.
+It takes an explicit candidate and a completed session turn, builds
+`source = { thread: session.id, node: nodeId, evidence: <final response event id> }` (or an
+explicit evidence override), and calls the memory pipeline. It does not extract candidates
+automatically and does not persist task context yet.
+
+```ts
+import { createRecordNode } from '@ifer-ai/harness'
+
+const node = createRecordNode({
+  pipeline,
+  scenario: 'code',
+  nodeId: 'record-1',
+})
+const result = await node.run({
+  session,
+  turnId,
+  candidate: 'Run pnpm check before every commit.',
+})
+```
 
 ## Documentation
 
