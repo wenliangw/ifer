@@ -14,4 +14,6 @@ export const RUNTIME_CODE = {
   TOOL_FAILED: 'RUNTIME_TOOL_FAILED',
   /** The run reached its maximum number of model steps without a final response. */
   STEP_LIMIT: 'RUNTIME_STEP_LIMIT',
+  /** The session event log could not be written while integrating a run. */
+  SESSION_FAILED: 'RUNTIME_SESSION_FAILED',
 } as const

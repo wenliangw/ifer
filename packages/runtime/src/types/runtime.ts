@@ -1,5 +1,6 @@
 import type { LLM, LLMMessage } from '@ifer-ai/llm'
 import type { RuntimeResult } from './result.ts'
+import type { Session } from './session.ts'
 import type { RuntimeToolset } from './tool.ts'
 
 /** Only the streaming surface of an `@ifer-ai/llm` client is needed. */
@@ -16,6 +17,10 @@ export interface RuntimeOptions {
 export interface RuntimeRunInput {
   readonly messages: readonly LLMMessage[]
   readonly toolsets?: readonly RuntimeToolset[]
+  /** Optional session event log to record step and tool events into. */
+  readonly session?: Session
+  /** Turn id used for session events; required when `session` is present. */
+  readonly turnId?: string
 }
 
 /** The final state of a completed run. */

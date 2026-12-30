@@ -1,6 +1,8 @@
 import type {
+  LLMFinishReason,
   LLMMessage,
   LLMRequest,
+  LLMUsage,
   ToolCall,
   ToolDefinition,
 } from '@ifer-ai/llm'
@@ -15,6 +17,8 @@ export async function completeModelStep(
 ): Promise<RuntimeStepResult> {
   let text = ''
   const toolCalls: ToolCall[] = []
+  let finishReason: LLMFinishReason | undefined
+  let usage: LLMUsage | undefined
   try {
     const request: LLMRequest = tools.length === 0 ? { messages } : { messages, tools }
     for await (const chunk of model.stream(request)) {
@@ -26,6 +30,14 @@ export async function completeModelStep(
         toolCalls.push(chunk.call)
         continue
       }
+      if (chunk.type === 'usage') {
+        usage = { inputTokens: chunk.inputTokens, outputTokens: chunk.outputTokens }
+        continue
+      }
+      if (chunk.type === 'finish') {
+        finishReason = chunk.reason
+        continue
+      }
       if (chunk.type === 'error') {
         const detail = chunk.reason === undefined ? chunk.code : `${chunk.code}: ${chunk.reason}`
         return { ok: false, reason: detail }
@@ -34,5 +46,11 @@ export async function completeModelStep(
   } catch (error) {
     return { ok: false, reason: messageOf(error) }
   }
-  return { ok: true, text, toolCalls }
+  return {
+    ok: true,
+    text,
+    toolCalls,
+    ...(finishReason !== undefined ? { finishReason } : {}),
+    ...(usage !== undefined ? { usage } : {}),
+  }
 }

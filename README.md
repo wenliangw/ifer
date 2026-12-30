@@ -11,9 +11,9 @@ into a plan before execution and executes that plan with verifiable outcomes.
 > `@ifer-ai/skills` and `@ifer-ai/harness`; all are private to the workspace and not published
 > to npm yet. The root package `@ifer-ai/workspace` is only the private monorepo workspace.
 > `@ifer-ai/harness` contains the minimal agent orchestration layer, and `@ifer-ai/runtime`
-> contains a neutral tool-calling execution loop. Memory has a file-backed memory tree with
-> scope-bound memory tools; the full runtime, roadmap and host layers are still at the design
-> stage.
+> contains a neutral tool-calling execution loop and a minimal append-only session/event log.
+> Memory has a file-backed memory tree with scope-bound memory tools; context compression, the
+> full runtime, roadmap and host layers are still at the design stage.
 
 ## Design in brief
 
@@ -36,7 +36,7 @@ packages/
   command/  @ifer-ai/command — local read_file / write_file / bash tools
   memory/   @ifer-ai/memory — file-backed memory tree and model-facing memory tools
   memory-pipeline/ @ifer-ai/memory-pipeline — tool-calling memory curation loop
-  runtime/  @ifer-ai/runtime — neutral tool-calling loop and tool registry
+  runtime/  @ifer-ai/runtime — neutral tool-calling loop, tool registry and session event log
   skills/   @ifer-ai/skills — built-in skill registry and rules loader
   harness/  @ifer-ai/harness — minimal agent orchestration layer
 docs/       design documents (Chinese, v0)
@@ -179,9 +179,9 @@ writes logs.
 
 ### `@ifer-ai/runtime`
 
-Neutral execution engine. It owns the mechanical tool-call loop and tool dispatch; it knows
-nothing about memory, rules, roadmap, harnesses or UI. A toolset is any object with
-`definitions()` and `execute(name, argumentsText)`.
+Neutral execution engine. It owns the mechanical tool-call loop, tool dispatch and an
+append-only session/event log; it knows nothing about memory, rules, roadmap, harnesses or UI.
+A toolset is any object with `definitions()` and `execute(name, argumentsText)`.
 
 ```ts
 import { createRuntime } from '@ifer-ai/runtime'
@@ -197,6 +197,28 @@ const result = await runtime.run({
 step count, or a failure code. Unknown or throwing tool calls are returned to the model as
 tool content. `createToolRegistry(toolsets)` is also exported for a flat tool catalog and
 dispatch by name.
+
+Sessions are file-backed JSONL event logs under an absolute root:
+
+```ts
+import { createFileSessionStore } from '@ifer-ai/runtime'
+
+const store = createFileSessionStore({ root: '/abs/sessions' })
+const created = await store.create()
+if (created.success) {
+  const session = created.data
+  // raw events: session.events()
+  // derived views: session.messages(), session.steps()
+  const reopened = await store.open(session.id)
+}
+```
+
+`store.create()` / `store.open(id)` return `SessionResult`; each event gets an event id, a
+monotonic `seq` and a timestamp. With a harness-attached session, runtime writes
+`step/requested` (the exact messages and tool definitions), `step/responded`, `tool/completed`
+and step lifecycle events; the harness writes `turn/started`, `turn/completed` and
+`turn/failed`. Raw events are never compressed; context compression is a separate
+harness/context-assembly policy and is not implemented here yet.
 
 ### `@ifer-ai/memory`
 
@@ -305,9 +327,9 @@ every candidate; the final plain-text reply becomes the outcome reason.
 
 ### `@ifer-ai/harness`
 
-The minimal agent orchestration layer. It prepends instructions, passes the
-allowed toolsets to `@ifer-ai/runtime`, and contains no UI, transport, storage, session log or
-runtime loop.
+The minimal agent orchestration layer. It prepends instructions, passes the allowed toolsets to
+`@ifer-ai/runtime`, and can bind to a `Session` to record turn events and derive conversation
+history. It still contains no UI, transport, storage, sandbox, memory routing or runtime loop.
 
 ```ts
 import { createHarness } from '@ifer-ai/harness'
@@ -316,13 +338,16 @@ const harness = createHarness({
   runtime,
   instructions: 'Use the memory tools when relevant.',
   toolsets: [memoryToolset],
+  session, // optional
 })
 const result = await harness.run({ message: 'What do we remember?' })
 ```
 
-`run({ message, history? })` builds `[system, ...history, user]` and delegates to the runtime.
-Read-only memory tools can be passed in; write tools remain reserved for the dedicated memory
-pipeline.
+Without a session, `run({ message, history? })` builds `[system, ...history, user]` and
+delegates to the runtime. With a session, `history` must be omitted; prior messages come from
+`session.messages()`, and the harness appends `turn/started`, calls the runtime with the session
+and turn id, then appends `turn/completed` or `turn/failed`. Read-only memory tools can be passed
+in; write tools remain reserved for the dedicated memory pipeline.
 
 ## Documentation
 

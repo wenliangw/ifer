@@ -300,12 +300,13 @@ memory 公共错误码：
 - file-backed memory tree、路径身份、frontmatter 校验、原子写、fingerprint 乐观锁；
 - `ls` / `read` / `list` / `check` / `search` / `route` / `write` / `update` / `split`；
 - scope-bound memory tools（只读 / 读写）、JSON Schema、参数校验与 source 注入；
-- memory-pipeline tool-calling curator loop 与内置 `memory-curator` skill/rules。
+- memory-pipeline tool-calling curator loop 与内置 `memory-curator` skill/rules；
+- runtime 的最小 session/event log（append-only JSONL、session/turn/step/tool 事件、`messages()` / `steps()` 投影）。
 
 未实现：
 
-- 完整 harness/runtime（session/event log、sandbox、transport、sub-agent、record 节点）与全局/节点级工具注册；当前只有 runtime 的 per-run tool registry 和 `@ifer-ai/harness` 的最小编排层；
-- record 节点、会话事件日志、任务上下文、结构化 roadmap 记忆；
+- 完整 harness/runtime（sandbox、transport、sub-agent、record 节点）与全局/节点级工具注册；当前有 runtime 的 per-run tool registry、最小 session/event log 和 `@ifer-ai/harness` 的最小编排层；
+- record 节点、任务上下文、结构化 roadmap 记忆；
 - 自动化测试仍使用 scripted model；2026-12-30 已用真实 DeepSeek 完成临时 E2E 验证（纯文本 streaming、harness + read-only memory tools、memory-pipeline write），但尚未固化为可重复的 opt-in integration test；
 - 用户自定义 skill 的来源、编辑、安装；
 - memory-to-memory 路径引用的自动更新；
