@@ -15,7 +15,7 @@
 | `luxit` | *lucere* 的完成时：点亮是已完成、留下状态的动作 | 只押了「点亮」，没覆盖「先想后做」与「记忆基座」；读音还有两种 |
 | `ifer` | 承载：把规则与记忆编进路线图，再一路带到执行 | 现用名；后续工作都在这套名字下做 |
 
-作用域统一为 `@ifer-ai/*`：根包 `@ifer-ai/harness`，当前子包为 `@ifer-ai/config`、`@ifer-ai/logger`、`@ifer-ai/llm`、`@ifer-ai/command`、`@ifer-ai/memory`、`@ifer-ai/memory-pipeline`、`@ifer-ai/skills`。
+作用域统一为 `@ifer-ai/*`：根包 `@ifer-ai/harness`，当前子包为 `@ifer-ai/config`、`@ifer-ai/logger`、`@ifer-ai/llm`、`@ifer-ai/command`、`@ifer-ai/memory`、`@ifer-ai/memory-pipeline`、`@ifer-ai/runtime`、`@ifer-ai/skills`。
 
 `@ifer` 换成 `@ifer-ai` 的原因：npm 上 `ifer` 这个包名已被占用，作用域改挂到新建的组织 `@ifer-ai`。**项目名仍是 `ifer`**——`.ifer` 配置目录、`vendor: 'ifer'` 这些是项目身份，不跟作用域一起改。
 
@@ -137,7 +137,7 @@ L2  任务上下文    每图一份，边做边记，随图归档
 
 新仓库，Cordis 做插件框架，按 DSH 的契约形状自研实现。模块边界如下（名字是建议，不是定稿）。
 
-当前已落地的包（2026-12）：`@ifer-ai/config`、`@ifer-ai/logger`、`@ifer-ai/llm`、`@ifer-ai/command`、`@ifer-ai/memory`、`@ifer-ai/memory-pipeline`、`@ifer-ai/skills`；Cordis 尚未接入。下面的模块划分是目标形态，尚未全部实现。
+当前已落地的包（2026-12）：根 `@ifer-ai/harness` 的最小 harness 层，以及 `@ifer-ai/config`、`@ifer-ai/logger`、`@ifer-ai/llm`、`@ifer-ai/command`、`@ifer-ai/memory`、`@ifer-ai/memory-pipeline`、`@ifer-ai/runtime`、`@ifer-ai/skills`；Cordis 尚未接入。下面的模块划分是目标形态，尚未全部实现。
 
 ```
 packages/
@@ -174,19 +174,26 @@ packages/
   protocol/      事件与命令的 schema + 类型（所有前端与宿主共享）
 
   host/
-    runtime/     核心运行时：loop + memory + roadmap，**不认识 UI**
+    runtime/     执行内核：loop + session + tool dispatch + events；**不认识 UI / memory / roadmap**
     transport/   stdio / WebSocket / ACP / 进程内
     daemon/      常驻形态：多客户端订阅、游标补齐
 
   frontends/     tui / web / desktop —— 各自独立，只依赖 protocol
 ```
 
+当前最小实现（2026-12）：
+
+- `@ifer-ai/runtime`（`packages/runtime`）：tool registry、机械 loop、tool dispatch 与 tool result 消息流；无 memory / rules / roadmap / UI。
+- 根 `@ifer-ai/harness`：instructions + 允许的 toolsets → `runtime.run`；无 UI、session、events、storage。
+- 职责边界：runtime 只管怎么可靠执行；harness 只管这个 Agent 的 instructions / toolsets / 策略；memory、rules、roadmap 属于 harness 上层组合。两者都不含 UI。
+- session/events、sandbox、transport、agent/sub-agent、roadmap、完整 rule orchestration 尚未实现。
+
 五个设计约束：
 
 1. **`core` 不认识 `memory` 与 `roadmap`**。它只提供 loop、工具、装配 seam；记忆与路线图是挂上去的消费者。这样才能替换、才能测。
 2. **装配 seam 的输出必须是 manifest**（本次注入了什么、为什么、砍了什么），否则路线图 UI 只能靠猜。
 3. **`capability` 不暴露给用户**，只出现在构建期的装配清单里；没有插件市场、没有安装流程、没有用户侧权限模型。
-4. **`host/runtime` 不认识 UI**。它只发事件、收命令；前端从事件流折叠出界面状态。详见 [运行时与前端分离](./runtime-and-ui.md)。
+4. **`host/runtime` 与 harness 都不认识 UI**。runtime 只发事件、收命令；harness 只做 instructions/toolsets/policy 编排；前端从事件流折叠出界面状态。详见 [运行时与前端分离](./runtime-and-ui.md)。
 5. **过线的永远是 id 与纯数据**，不是对象——否则进程内形态与跨进程形态会走两条不同路径。
 
 ## 9. 技术选型

@@ -17,7 +17,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 
 const ROOT = new URL('..', import.meta.url).pathname
-const TARGETS = ['packages']
+const TARGETS = ['packages', 'src', 'tests']
 
 export interface Violation {
   readonly file: string

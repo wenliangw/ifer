@@ -6,12 +6,13 @@ ifer is an agent runtime built on one substrate — memory — that compiles rul
 into a plan before execution and executes that plan with verifiable outcomes.
 
 > **Status: early development.** The design is written down in [`docs/`](docs/), currently in
-> Chinese. Seven packages exist so far: `@ifer-ai/config`, `@ifer-ai/logger`,
-> `@ifer-ai/llm`, `@ifer-ai/command`, `@ifer-ai/memory`, `@ifer-ai/skills` and
-> `@ifer-ai/memory-pipeline`; all are private to the workspace and
-> not published to npm yet. Memory has a file-backed memory tree with scope-bound memory tools
-> and a dedicated tool-calling memory pipeline; the runtime, roadmap and host layers are still
-> at the design stage.
+> Chinese. Eight foundation packages exist so far: `@ifer-ai/config`, `@ifer-ai/logger`,
+> `@ifer-ai/llm`, `@ifer-ai/command`, `@ifer-ai/memory`, `@ifer-ai/memory-pipeline`,
+> `@ifer-ai/runtime` and `@ifer-ai/skills`; all are private to the workspace and not published
+> to npm yet. The root package `@ifer-ai/harness` now contains a minimal agent orchestration
+> layer, and `@ifer-ai/runtime` contains a neutral tool-calling execution loop. Memory has a
+> file-backed memory tree with scope-bound memory tools; the full runtime, roadmap and host
+> layers are still at the design stage.
 
 ## Design in brief
 
@@ -34,7 +35,9 @@ packages/
   command/  @ifer-ai/command — local read_file / write_file / bash tools
   memory/   @ifer-ai/memory — file-backed memory tree and model-facing memory tools
   memory-pipeline/ @ifer-ai/memory-pipeline — tool-calling memory curation loop
+  runtime/  @ifer-ai/runtime — neutral tool-calling loop and tool registry
   skills/   @ifer-ai/skills — built-in skill registry and rules loader
+src/        @ifer-ai/harness — minimal agent orchestration layer
 docs/       design documents (Chinese, v0)
 scripts/    style-check.ts — repository style guard
 ```
@@ -173,6 +176,27 @@ is reserved for unexpected program errors. The bash result is the raw
 The runtime serializes `data` for the model and owns logging and timing; the package never
 writes logs.
 
+### `@ifer-ai/runtime`
+
+Neutral execution engine. It owns the mechanical tool-call loop and tool dispatch; it knows
+nothing about memory, rules, roadmap, harnesses or UI. A toolset is any object with
+`definitions()` and `execute(name, argumentsText)`.
+
+```ts
+import { createRuntime } from '@ifer-ai/runtime'
+
+const runtime = createRuntime({ llm, maxSteps: 8 })
+const result = await runtime.run({
+  messages: [...],
+  toolsets: [memoryToolset],
+})
+```
+
+`run` returns a `RuntimeResult<RuntimeOutcome>` with the full message history, final text and
+step count, or a failure code. Unknown or throwing tool calls are returned to the model as
+tool content. `createToolRegistry(toolsets)` is also exported for a flat tool catalog and
+dispatch by name.
+
 ### `@ifer-ai/memory`
 
 File-backed memory tree. A leaf is one Markdown file at
@@ -277,6 +301,27 @@ const result = await pipeline.process({
 The model calls tools; the pipeline binds the scenario scope, injects source for new leaves,
 validates tool arguments, and enforces at most one mutation per run. `source` is required on
 every candidate; the final plain-text reply becomes the outcome reason.
+
+### `@ifer-ai/harness`
+
+The root package's minimal agent orchestration layer. It prepends instructions, passes the
+allowed toolsets to `@ifer-ai/runtime`, and contains no UI, transport, storage, session log or
+runtime loop.
+
+```ts
+import { createHarness } from '@ifer-ai/harness'
+
+const harness = createHarness({
+  runtime,
+  instructions: 'Use the memory tools when relevant.',
+  toolsets: [memoryToolset],
+})
+const result = await harness.run({ message: 'What do we remember?' })
+```
+
+`run({ message, history? })` builds `[system, ...history, user]` and delegates to the runtime.
+Read-only memory tools can be passed in; write tools remain reserved for the dedicated memory
+pipeline.
 
 ## Documentation
 

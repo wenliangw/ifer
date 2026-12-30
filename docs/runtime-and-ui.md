@@ -2,12 +2,14 @@
 
 > [总体架构](./architecture.md) §8 的展开。本文定「核心运行时靠什么面与外界交互、各种前端怎么接」。
 > 目标形态：桌面端 / 服务器端纯运行时（OpenClaw 那种，可 TUI 或第三方软件接入）/ Web 页面，同一套核心。
+>
+> **当前实现（2026-12）：** `@ifer-ai/runtime` 提供无 UI 的机械 loop / tool registry；根 `@ifer-ai/harness` 提供 instructions + 允许 toolsets 的最小编排层。host / transport / event surfaces、session log、UI 仍是目标设计。
 
 ## 1. 一条总原则
 
-**核心运行时不知道有 UI 这回事。**
+**核心运行时和 harness 都不知道有 UI 这回事。**
 
-它只做两件事：驱动 loop、记录事件。它对「谁来消费这些事件」没有任何知情权，也没有任何 API 是「为 UI 准备的」。
+runtime 驱动 loop、分发工具、记录事件；harness 只组装 instructions / allowed toolsets / policy。它们对「谁来消费事件」没有任何知情权，也没有任何 API 是为 UI 准备的。
 
 目前这套抽象里唯一会破坏这条的，是一个看似无害的想法：
 
@@ -160,7 +162,7 @@
 packages/
   protocol/          事件与命令的 schema + 类型（所有前端与宿主共享）
   host/
-    runtime/         核心运行时（loop + memory + roadmap），不认识 UI
+    runtime/         执行内核（loop + session + tool dispatch + events），不认识 UI / memory / roadmap
     transport/       适配器：stdio / ws / acp / in-process
     daemon/          常驻形态：多客户端、订阅、游标补齐
   frontends/

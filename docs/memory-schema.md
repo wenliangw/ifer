@@ -243,7 +243,7 @@ await toolset.execute('memory_ls', '{"path":"scenarios/code/taste"}')
 - 工具集绑定当前 `source`；`source` 至少需要一个 `thread` / `node` / `evidence` 非空锚点（pipeline 输入校验）；模型不能伪造 source；
 - `MEMORY_READ_TOOL_NAMES`、`MEMORY_WRITE_TOOL_NAMES`、`MEMORY_TOOL_NAMES`、`MEMORY_TOOL_DEFINITIONS` 从 memory 包根入口导出。
 
-当前**没有** harness 级工具注册表；`@ifer-ai/memory-pipeline` 在每次 `process` 时自行创建 toolset，把 `definitions()` 放进 LLM 请求，并处理返回的 `tool-call`。普通 Agent 若要使用 memory 工具，需要由未来 harness 把同样的 definitions 暴露给模型，并把 tool-call 路由到 `toolset.execute`。
+当前没有 harness 级全局工具目录；`@ifer-ai/runtime` 在每次 run 时根据传入 toolsets 创建 flat tool registry 并分发 tool-call，根 `@ifer-ai/harness` 目前只做 instructions + toolsets 的最小编排。memory-pipeline 在每次 `process` 时自行创建 scoped toolset，把 `definitions()` 放进 LLM 请求并处理返回的 tool-call。普通 Agent 可以把只读 memory toolset 传入 runtime/harness 使用；write tools 仍留给 memory-pipeline/curator。
 
 ## 8. Memory pipeline
 
@@ -304,7 +304,7 @@ memory 公共错误码：
 
 未实现：
 
-- harness / runtime / 全局 tool registry / 按节点工具权限；memory tools 目前只在 memory-pipeline 内部自动接入；
+- 完整 harness/runtime（session/event log、sandbox、transport、sub-agent、record 节点）与全局/节点级工具注册；当前只有 runtime 的 per-run tool registry 和根 harness 的最小编排层；
 - record 节点、会话事件日志、任务上下文、结构化 roadmap 记忆；
 - 真实 `@ifer-ai/llm` 配置与网络端到端测试（当前测试使用 scripted model）；
 - 用户自定义 skill 的来源、编辑、安装；

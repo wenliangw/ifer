@@ -31,6 +31,13 @@ catalogs:
 importers:
 
   .:
+    dependencies:
+      '@ifer-ai/llm':
+        specifier: workspace:*
+        version: link:packages/llm
+      '@ifer-ai/runtime':
+        specifier: workspace:*
+        version: link:packages/runtime
     devDependencies:
       '@commitlint/cli':
         specifier: 'catalog:'
@@ -38,6 +45,9 @@ importers:
       '@commitlint/config-conventional':
         specifier: 'catalog:'
         version: 21.3.0
+      '@ifer-ai/memory':
+        specifier: workspace:*
+        version: link:packages/memory
       '@types/node':
         specifier: 'catalog:'
         version: 26.0.0
@@ -100,6 +110,15 @@ importers:
       '@ifer-ai/skills':
         specifier: workspace:*
         version: link:../skills
+
+  packages/runtime:
+    dependencies:
+      '@ifer-ai/llm':
+        specifier: workspace:*
+        version: link:../llm
+      '@ifer-ai/logger':
+        specifier: workspace:*
+        version: link:../logger
 
   packages/skills:
     dependencies:
