@@ -7,6 +7,7 @@ import type {
   RuntimeResult,
 } from '@ifer-ai/runtime'
 import type { Harness, HarnessOptions } from '../types/index.ts'
+import { curateHarnessMemory } from './memory/index.ts'
 
 function failureResult(
   code: RuntimeCode,
@@ -85,5 +86,6 @@ export function createHarness(options: HarnessOptions): Harness {
         ...(options.toolsets !== undefined ? { toolsets: options.toolsets } : {}),
       })
     },
+    curateMemory: (input) => curateHarnessMemory(options.memory, input),
   }
 }

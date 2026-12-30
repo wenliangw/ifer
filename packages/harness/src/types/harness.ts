@@ -6,6 +6,11 @@ import type {
   RuntimeToolset,
   Session,
 } from '@ifer-ai/runtime'
+import type {
+  HarnessMemoryInput,
+  HarnessMemoryOptions,
+  HarnessMemoryResult,
+} from './memory.ts'
 
 /** Options for `createHarness`. */
 export interface HarnessOptions {
@@ -15,6 +20,8 @@ export interface HarnessOptions {
   readonly toolsets?: readonly RuntimeToolset[]
   /** Optional session for recording turns, steps and derived message history. */
   readonly session?: Session
+  /** Optional memory-pipeline wiring used by `curateMemory`. */
+  readonly memory?: HarnessMemoryOptions
 }
 
 /** One user message, plus optional prior messages when no session is attached. */
@@ -27,4 +34,6 @@ export interface HarnessInput {
 /** Minimal agent orchestration: instructions and allowed toolsets over a runtime. */
 export interface Harness {
   run(input: HarnessInput): Promise<RuntimeResult<RuntimeOutcome>>
+  /** Curates one explicit memory candidate into the configured memory pipeline. */
+  curateMemory(input: HarnessMemoryInput): Promise<HarnessMemoryResult>
 }
