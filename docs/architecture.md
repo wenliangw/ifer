@@ -184,7 +184,7 @@ packages/
 当前最小实现（2026-12）：
 
 - `@ifer-ai/runtime`（`packages/runtime`）：tool registry、机械 loop、tool dispatch、tool result 消息流与 append-only session/event log（JSONL store、session/turn/step/tool 事件类型、`messages()` / `steps()` 投影；runtime 写 step/tool 事件）；无 memory / rules / roadmap / UI。
-- `@ifer-ai/harness`：instructions + 允许的 toolsets → `runtime.run`；可选绑定 session 写 turn 生命周期事件；最小 record node 适配器把显式 candidate + completed turn 的 session source 交给 memory-pipeline；无 UI、storage、memory route。
+- `@ifer-ai/harness`：instructions + 允许的 toolsets → `runtime.run`；可选绑定 session 写 turn 生命周期事件；无 UI、storage、memory route。
 - 职责边界：runtime 只管怎么可靠执行并记录事件；harness 只管这个 Agent 的 instructions / toolsets / session-turn 生命周期 / 策略；memory、rules、roadmap 属于 harness 上层组合。两者都不含 UI。
 - sandbox、transport、agent/sub-agent、roadmap、完整 rule orchestration、上下文压缩尚未实现。
 

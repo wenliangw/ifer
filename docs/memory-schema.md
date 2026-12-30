@@ -275,7 +275,7 @@ pipeline 错误码：
 | `MEMORY_PIPELINE_LLM_FAILED` | 模型流失败、最终没有文本，或超过 tool-loop 步数上限 |
 | `MEMORY_PIPELINE_MEMORY_FAILED` | memory 工具执行意外抛错 |
 
-pipeline 当前可被 `@ifer-ai/harness` 的最小 record node 适配器调用：record node 接受显式 candidate，从 completed turn 取 `source.thread` / `source.evidence`，再交给 pipeline。完整的 roadmap record 类节点、任务上下文与自动候选抽取尚未实现。真实 DeepSeek E2E 已做临时验证，尚未固化为 opt-in 测试。
+pipeline 当前**没有**接入 harness/record 节点；也没有用真实模型配置和网络做过端到端测试。
 
 ## 9. 错误码
 
@@ -301,13 +301,12 @@ memory 公共错误码：
 - `ls` / `read` / `list` / `check` / `search` / `route` / `write` / `update` / `split`；
 - scope-bound memory tools（只读 / 读写）、JSON Schema、参数校验与 source 注入；
 - memory-pipeline tool-calling curator loop 与内置 `memory-curator` skill/rules；
-- runtime 的最小 session/event log（append-only JSONL、session/turn/step/tool 事件、`messages()` / `steps()` 投影）；
-- harness 的最小 record node 适配器（显式 candidate + completed turn 的 source → memory-pipeline）。
+- runtime 的最小 session/event log（append-only JSONL、session/turn/step/tool 事件、`messages()` / `steps()` 投影）。
 
 未实现：
 
-- 完整 harness/runtime（sandbox、transport、sub-agent）与全局/节点级工具注册；当前有 runtime 的 per-run tool registry、最小 session/event log、`@ifer-ai/harness` 的最小编排层和最小 record node 适配器；
-- roadmap record 类节点、任务上下文、结构化 roadmap 记忆；
+- 完整 harness/runtime（sandbox、transport、sub-agent、record 节点）与全局/节点级工具注册；当前有 runtime 的 per-run tool registry、最小 session/event log 和 `@ifer-ai/harness` 的最小编排层；
+- record 节点、任务上下文、结构化 roadmap 记忆；
 - 自动化测试仍使用 scripted model；2026-12-30 已用真实 DeepSeek 完成临时 E2E 验证（纯文本 streaming、harness + read-only memory tools、memory-pipeline write），但尚未固化为可重复的 opt-in integration test；
 - 用户自定义 skill 的来源、编辑、安装；
 - memory-to-memory 路径引用的自动更新；
