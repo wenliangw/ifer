@@ -329,7 +329,8 @@ every candidate; the final plain-text reply becomes the outcome reason.
 
 The minimal agent orchestration layer. It prepends instructions, passes the allowed toolsets to
 `@ifer-ai/runtime`, and can bind to a `Session` to record turn events and derive conversation
-history. It still contains no UI, transport, storage, sandbox, memory routing or runtime loop.
+history. It still contains no UI, transport, storage, sandbox or runtime loop; context selection
+and injection remain outside the harness.
 
 ```ts
 import { createHarness } from '@ifer-ai/harness'
@@ -349,11 +350,15 @@ delegates to the runtime. With a session, `history` must be omitted; prior messa
 and turn id, then appends `turn/completed` or `turn/failed`. Read-only memory tools can be passed
 in; write tools remain reserved for the dedicated memory pipeline.
 
-`createHarness({ ..., memory: { pipeline, scenario } })` wires the existing memory-pipeline
-into the harness. `harness.curateMemory({ session, turnId, candidate, evidence? })` curates an
-explicit candidate for a completed session turn: the source is
+`createHarness({ ..., memory: { store, pipeline, scenario } })` wires the memory tree and the
+existing memory-pipeline into the harness. `harness.curateMemory({ session, turnId, candidate,
+evidence? })` curates an explicit candidate for a completed session turn: the source is
 `{ thread: session.id, evidence: <final response event id> }` and contains no nodeId. It does
 not auto-extract candidates, create a roadmap record node or imply task context.
+
+`harness.routeMemory({ node: { kind, tags? }, prefix? })` returns the candidate leaves selected
+by `memory.route` for the configured scenario. It does not inject them, apply a budget, trim
+them or write a manifest; the context layer decides what to do with the candidates.
 
 ## Documentation
 

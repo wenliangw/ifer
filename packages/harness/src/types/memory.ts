@@ -1,4 +1,10 @@
 import type {
+  Memory,
+  MemoryLeaf,
+  MemoryResult,
+  MemoryRouteInput,
+} from '@ifer-ai/memory'
+import type {
   MemoryPipeline,
   MemoryPipelineInput,
   MemoryPipelineOutcome,
@@ -6,8 +12,9 @@ import type {
 } from '@ifer-ai/memory-pipeline'
 import type { Session } from '@ifer-ai/runtime'
 
-/** Optional memory-pipeline wiring for a harness. */
+/** Optional memory wiring for a harness. */
 export interface HarnessMemoryOptions {
+  readonly store: Memory
   readonly pipeline: MemoryPipeline
   readonly scenario: string
 }
@@ -28,3 +35,12 @@ export type HarnessMemoryOutcome = MemoryPipelineOutcome & {
 
 /** Result of one harness memory-curation operation. */
 export type HarnessMemoryResult = MemoryPipelineResult<HarnessMemoryOutcome>
+
+/** Route criteria for producing memory-context candidates. */
+export interface HarnessRouteMemoryInput {
+  readonly node: MemoryRouteInput['node']
+  readonly prefix?: string
+}
+
+/** Candidate leaves returned by `routeMemory`; no budget or injection is applied. */
+export type HarnessRouteMemoryResult = MemoryResult<readonly MemoryLeaf[]>

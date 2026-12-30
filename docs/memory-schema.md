@@ -194,7 +194,7 @@ type MemoryResult<T> =
 5. 排序：`must` → `should` → `info`，同级按 `updated` 倒序，再按 path 字典序；
 6. 只读取指定的 scenario/prefix 范围，不扫描全库。
 
-当前 `route` **没有**预算裁剪、manifest 输出或规划/执行两段装配；它只返回匹配的 leaf 列表。这些属于未来 harness 的设计。
+当前 `route` 只返回匹配的 leaf 列表；`@ifer-ai/harness.routeMemory` 已把它作为候选内容提供给 context 层。`route` 与 `routeMemory` 都**不做**预算裁剪、manifest 输出或规划/执行两段装配；这些属于 context/未来 harness 的设计。
 
 ### 6.3 `split`
 
@@ -302,7 +302,8 @@ memory 公共错误码：
 - scope-bound memory tools（只读 / 读写）、JSON Schema、参数校验与 source 注入；
 - memory-pipeline tool-calling curator loop 与内置 `memory-curator` skill/rules；
 - runtime 的最小 session/event log（append-only JSONL、session/turn/step/tool 事件、`messages()` / `steps()` 投影）；
-- harness 的显式 memory curation（`curateMemory`：completed session turn source + 显式 candidate → memory-pipeline）。
+- harness 的显式 memory curation（`curateMemory`：completed session turn source + 显式 candidate → memory-pipeline）；
+- harness 的 route 候选输出（`routeMemory({ node, prefix? })` → `memory.route` 的候选 leaf；不注入、不预算、不写 manifest）。
 
 未实现：
 

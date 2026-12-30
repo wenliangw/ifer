@@ -93,7 +93,7 @@ L2  任务上下文    每图一份，边做边记，随图归档
 
 ## 6. 规则编排
 
-> **当前实现：** `memory.search`（scenario/prefix 内 literal 搜索）、`memory.route`（scenario + 节点 kind/tags 的确定性筛选）与 memory tools 已落地；下面的两段装配、预算裁剪、manifest 与注入事件尚未实现，是目标设计。
+> **当前实现：** `memory.search`（scenario/prefix 内 literal 搜索）、`memory.route`（scenario + 节点 kind/tags 的确定性筛选）与 memory tools 已落地，`@ifer-ai/harness.routeMemory` 已能产出候选 leaf；下面的两段装配、预算裁剪、manifest 与注入事件尚未实现，是目标设计。
 
 解决的是**规则膨胀**：团队规范越积越多，单个任务用不上几条。
 
@@ -184,7 +184,7 @@ packages/
 当前最小实现（2026-12）：
 
 - `@ifer-ai/runtime`（`packages/runtime`）：tool registry、机械 loop、tool dispatch、tool result 消息流与 append-only session/event log（JSONL store、session/turn/step/tool 事件类型、`messages()` / `steps()` 投影；runtime 写 step/tool 事件）；无 memory / rules / roadmap / UI。
-- `@ifer-ai/harness`：instructions + 允许的 toolsets → `runtime.run`；可选绑定 session 写 turn 生命周期事件；可选 memory 配置，`curateMemory` 消费 memory-pipeline（显式 candidate + completed session turn 的 source；无 node/roadmap/task context）；无 UI、storage、memory route。
+- `@ifer-ai/harness`：instructions + 允许的 toolsets → `runtime.run`；可选绑定 session 写 turn 生命周期事件；可选 memory 配置：`curateMemory` 消费 memory-pipeline（显式 candidate + completed session turn 的 source），`routeMemory` 将 `memory.route` 结果作为候选 leaf 交给 context 层（不注入、不裁剪、不写 manifest）；无 UI、storage。
 - 职责边界：runtime 只管怎么可靠执行并记录事件；harness 只管这个 Agent 的 instructions / toolsets / session-turn 生命周期 / 策略；memory、rules、roadmap 属于 harness 上层组合。两者都不含 UI。
 - sandbox、transport、agent/sub-agent、roadmap、完整 rule orchestration、上下文压缩尚未实现。
 

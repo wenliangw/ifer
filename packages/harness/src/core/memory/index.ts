@@ -1,3 +1,5 @@
+import { MEMORY_CODE } from '@ifer-ai/memory'
+import type { MemoryLeaf, MemoryResult } from '@ifer-ai/memory'
 import { MEMORY_PIPELINE_CODE } from '@ifer-ai/memory-pipeline'
 import type { MemoryPipelineResult } from '@ifer-ai/memory-pipeline'
 import type { Session, SessionEvent } from '@ifer-ai/runtime'
@@ -5,6 +7,8 @@ import type {
   HarnessMemoryInput,
   HarnessMemoryOptions,
   HarnessMemoryOutcome,
+  HarnessRouteMemoryInput,
+  HarnessRouteMemoryResult,
 } from '../../types/index.ts'
 
 function invalidInput(reason: string): MemoryPipelineResult<HarnessMemoryOutcome> {
@@ -12,6 +16,16 @@ function invalidInput(reason: string): MemoryPipelineResult<HarnessMemoryOutcome
     success: false,
     data: null,
     code: MEMORY_PIPELINE_CODE.INVALID_INPUT,
+    logType: 'error',
+    reason,
+  }
+}
+
+function invalidRouteInput(reason: string): MemoryResult<readonly MemoryLeaf[]> {
+  return {
+    success: false,
+    data: null,
+    code: MEMORY_CODE.INVALID_INPUT,
     logType: 'error',
     reason,
   }
@@ -89,4 +103,19 @@ export async function curateHarnessMemory(
       source,
     },
   }
+}
+
+/** Returns routed memory candidates; the context layer decides what to inject. */
+export async function routeHarnessMemory(
+  memory: HarnessMemoryOptions | undefined,
+  input: HarnessRouteMemoryInput,
+): Promise<HarnessRouteMemoryResult> {
+  if (memory === undefined) {
+    return invalidRouteInput('memory is not configured for this harness')
+  }
+  return memory.store.route({
+    scenario: memory.scenario,
+    node: input.node,
+    ...(input.prefix !== undefined ? { prefix: input.prefix } : {}),
+  })
 }

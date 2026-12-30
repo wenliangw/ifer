@@ -71,6 +71,9 @@ importers:
       '@ifer-ai/llm':
         specifier: workspace:*
         version: link:../llm
+      '@ifer-ai/memory':
+        specifier: workspace:*
+        version: link:../memory
       '@ifer-ai/memory-pipeline':
         specifier: workspace:*
         version: link:../memory-pipeline
@@ -78,9 +81,6 @@ importers:
         specifier: workspace:*
         version: link:../runtime
     devDependencies:
-      '@ifer-ai/memory':
-        specifier: workspace:*
-        version: link:../memory
       '@ifer-ai/skills':
         specifier: workspace:*
         version: link:../skills

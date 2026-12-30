@@ -136,7 +136,7 @@ describe('harness memory curation', () => {
     const harness = createHarness({
       runtime,
       instructions: 'Use memory when relevant.',
-      memory: { pipeline, scenario: 'code' },
+      memory: { store: memory, pipeline, scenario: 'code' },
     })
 
     const result = await harness.curateMemory({
@@ -171,6 +171,7 @@ describe('harness memory curation', () => {
     if (!created.success) {
       throw new Error('session creation failed')
     }
+    const memory = createMemory({ root: tempRoot('ifer-memory-curation-') })
     const pipeline: MemoryPipeline = {
       process: async () => {
         throw new Error('pipeline must not run for an incomplete turn')
@@ -180,7 +181,7 @@ describe('harness memory curation', () => {
     const harness = createHarness({
       runtime,
       instructions: 'Use memory when relevant.',
-      memory: { pipeline, scenario: 'code' },
+      memory: { store: memory, pipeline, scenario: 'code' },
     })
 
     const result = await harness.curateMemory({
@@ -192,5 +193,53 @@ describe('harness memory curation', () => {
       success: false,
       code: MEMORY_PIPELINE_CODE.INVALID_INPUT,
     })
+  })
+
+  test('returns routed memory candidates without injecting or budgeting them', async () => {
+    const memory = createMemory({ root: tempRoot('ifer-memory-route-') })
+    await memory.write('scenarios/code/convention/testing-rule.md', {
+      body: 'Run the tests before committing.',
+      applies: {
+        nodes: ['implement'],
+        tags: ['testing'],
+        enforcement: 'should',
+      },
+    })
+    await memory.write('scenarios/code/convention/always-rule.md', {
+      body: 'Always keep the change reviewable.',
+      applies: {
+        nodes: ['research'],
+        enforcement: 'must',
+      },
+    })
+    await memory.write('scenarios/code/convention/review-rule.md', {
+      body: 'Ask for a review.',
+      applies: {
+        nodes: ['review'],
+        enforcement: 'should',
+      },
+    })
+    const pipeline = createMemoryPipeline({
+      memory,
+      llm: scriptedModel([]),
+      skills: createSkills(),
+    })
+    const runtime = createRuntime({ llm: scriptedModel([]) })
+    const harness = createHarness({
+      runtime,
+      instructions: 'Use memory when relevant.',
+      memory: { store: memory, pipeline, scenario: 'code' },
+    })
+
+    const result = await harness.routeMemory({
+      node: { kind: 'implement', tags: ['testing'] },
+    })
+    if (!result.success) {
+      throw new Error(`expected success, got ${result.code}: ${result.reason ?? ''}`)
+    }
+    expect(result.data.map((leaf) => leaf.path)).toEqual([
+      'scenarios/code/convention/always-rule.md',
+      'scenarios/code/convention/testing-rule.md',
+    ])
   })
 })

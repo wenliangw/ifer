@@ -15,4 +15,6 @@ export type {
   HarnessMemoryOutcome,
   HarnessMemoryResult,
   HarnessOptions,
+  HarnessRouteMemoryInput,
+  HarnessRouteMemoryResult,
 } from './types/index.ts'

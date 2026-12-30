@@ -10,6 +10,8 @@ import type {
   HarnessMemoryInput,
   HarnessMemoryOptions,
   HarnessMemoryResult,
+  HarnessRouteMemoryInput,
+  HarnessRouteMemoryResult,
 } from './memory.ts'
 
 /** Options for `createHarness`. */
@@ -36,4 +38,6 @@ export interface Harness {
   run(input: HarnessInput): Promise<RuntimeResult<RuntimeOutcome>>
   /** Curates one explicit memory candidate into the configured memory pipeline. */
   curateMemory(input: HarnessMemoryInput): Promise<HarnessMemoryResult>
+  /** Returns routed memory candidates; the context layer decides what to inject. */
+  routeMemory(input: HarnessRouteMemoryInput): Promise<HarnessRouteMemoryResult>
 }
