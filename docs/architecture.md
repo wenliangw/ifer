@@ -73,6 +73,8 @@
 
 ## 5. 记忆的分层
 
+> **当前实现：** 只有 L1 的 file-backed memory tree（散文型 leaf，见 [记忆 schema](./memory-schema.md)）已落地；L0 事件日志、L2 任务上下文、结构型 roadmap 记忆尚未实现。下文的 L0/L1/L2 是目标分层。
+
 ```
 L0  事件日志      append-only，模型可见即已记录（装配、点亮、重试都进这里）
 L1  记忆记录      文件即真相，可在编辑器里改、可 git 同步
@@ -90,6 +92,8 @@ L2  任务上下文    每图一份，边做边记，随图归档
 **「结构性记忆」与「散文型记忆」的区别是校验，不是重要性**：散文型只有模型读，判断归 Agent；结构型会被代码执行（`done_when` 要跑、点亮要判定），格式错了就是把错误当验收。
 
 ## 6. 规则编排
+
+> **当前实现：** `memory.search`（scenario/prefix 内 literal 搜索）、`memory.route`（scenario + 节点 kind/tags 的确定性筛选）与 memory tools 已落地；下面的两段装配、预算裁剪、manifest 与注入事件尚未实现，是目标设计。
 
 解决的是**规则膨胀**：团队规范越积越多，单个任务用不上几条。
 
@@ -218,8 +222,8 @@ packages/
 |---|---|---|---|---|
 | 骨架 | turn loop + 工具 + 压缩 | 同左 | 同左（事件溯源更彻底） | 同左 |
 | 计划 | `update_plan` 工具，聊天里的一段字 | plan mode，同样不进执行 | todo 工具 | **路线图是执行合同**：节点 + 冻结的验收标准 + 点亮 |
-| 记忆 | AGENTS.md + 会话日志 | CLAUDE.md + auto memory + 会话 | AGENTS.md 插件 + 会话日志 | **结构化记忆**：kind/scope/when/applies/status，用户与 Agent 共维护 |
-| 规则 | 全量注入 | 全量注入 + 子目录按需 | 全量注入 | **两段筛选**：场景筛 + 节点选 |
+| 记忆 | AGENTS.md + 会话日志 | CLAUDE.md + auto memory + 会话 | AGENTS.md 插件 + 会话日志 | **结构化记忆**：path identity + kind/when/applies/status，用户与 Agent 共维护 |
+| 规则 | 全量注入 | 全量注入 + 子目录按需 | 全量注入 | **确定性 route**：scenario + 节点；两段装配为目标 |
 | 可解释 | 弱 | 弱 | 强（模型可见即已记录） | 强 + **装配清单**（谁进来了、为什么、砍了谁） |
 | 扩展 | MCP / hooks / plugins | MCP / hooks / plugins / skills | 一切皆插件 | 插件化但**不暴露给用户** |
 
@@ -244,10 +248,10 @@ packages/
 |---|---|---|
 | 本文 | 总纲、不变量、模块划分、边界 | v0 |
 | [技术方案](./tech-stack.md) | 运行时、框架、沙箱、依赖预算、推翻条件 | v0 |
-| [记忆 schema](./memory-schema.md) | 记录字段、状态机、存储、两段筛选、任务上下文、迁移 | v0，三条待定 |
+| [记忆 schema](./memory-schema.md) | 当前 memory tree：路径、frontmatter、操作、工具层、curator pipeline 与边界 | 已实现（2026-12） |
 | [路线图 schema](./roadmap-schema.md) | 节点字段、`done_when`、交接、失败分类、重规划、校验 | v0，三条待定 |
 | [运行时与前端分离](./runtime-and-ui.md) | 命令面/事件面、传输适配器、宿主形态、前端边界 | v0 |
-| [Memory curator skill](../packages/skills/assets/memory-curator/SKILL.md) | 记忆管道怎么提炼、放置、演化、拆分 | v0 |
+| [Memory curator skill](../packages/skills/assets/memory-curator/SKILL.md) | 记忆管道怎么提炼、放置、演化、拆分 | 已实现 |
 | UI 设计 | 路线图可视化、本层常驻约束视图 | **未写**，等用户设计稿 |
 
 v0 的含义：**设计定案，实现未验证。** 每份文档 §13 的验收项一条都还没跑过——它们现在是断言，代码落地后才变成事实。

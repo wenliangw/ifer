@@ -9,9 +9,9 @@ into a plan before execution and executes that plan with verifiable outcomes.
 > Chinese. Seven packages exist so far: `@ifer-ai/config`, `@ifer-ai/logger`,
 > `@ifer-ai/llm`, `@ifer-ai/command`, `@ifer-ai/memory`, `@ifer-ai/skills` and
 > `@ifer-ai/memory-pipeline`; all are private to the workspace and
-> not published to npm yet. Memory has a read/write/split tree slice with scope-bound memory
-tools and a dedicated memory
-> pipeline; the runtime, roadmap and host layers are still at the design stage.
+> not published to npm yet. Memory has a file-backed memory tree with scope-bound memory tools
+> and a dedicated tool-calling memory pipeline; the runtime, roadmap and host layers are still
+> at the design stage.
 
 ## Design in brief
 
@@ -283,7 +283,7 @@ every candidate; the final plain-text reply becomes the outcome reason.
 | Document | What it covers |
 | --- | --- |
 | [Architecture](docs/architecture.md) | Invariants, layering, module boundaries |
-| [Memory schema](docs/memory-schema.md) | Legacy v0 record schema (superseded by the memory tree) |
+| [Memory schema](docs/memory-schema.md) | Current memory tree, operations, tools, and pipeline contract |
 | [Roadmap schema](docs/roadmap-schema.md) | Nodes, `done_when`, handoff, failure classification |
 | [Runtime and UI](docs/runtime-and-ui.md) | Command/event surfaces, transports, host forms |
 | [Tech stack](docs/tech-stack.md) | Runtime, framework, sandbox, dependency budget |

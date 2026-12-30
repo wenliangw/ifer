@@ -168,7 +168,7 @@ packages/
   logger/              `@ifer-ai/logger` —— 消息输出
   llm/                 `@ifer-ai/llm` —— OpenAI 兼容与 Claude Messages 协议的流式对话与 tool_call 解析
   command/             `@ifer-ai/command` —— 工作区内的 read_file / write_file / bash 工具
-  memory/              `@ifer-ai/memory` —— 文件化 memory tree（read/write/split）
+  memory/              `@ifer-ai/memory` —— 文件化 memory tree（ls/read/search/route/tools/write/update/split）
   skills/              `@ifer-ai/skills` —— 内置 skill / rules 的只读目录与加载
   memory-pipeline/     `@ifer-ai/memory-pipeline` —— memory-curator 工具调用记忆管道（LLM + memory store tools）
 ```
@@ -198,7 +198,7 @@ yaml            YAML 解析（config 使用）
 | P2 类核心生命周期缺口 | 热重载时卸载逃逸 | 先改插件写法；不行就 vendor `cordis` 带上 P2 |
 | 无构建步骤带来类型/运行时不一致 | 类型通过但运行时崩 | 类型检查进 CI（`tsc --noEmit` 必跑）；关键边界加手写校验器 |
 | Node 权限模型不足以隔离 | 工具能绕过 | 升级到 OS 级（Linux landlock / bubblewrap），DSH 已有可参考实现 |
-| 手写校验器发散 | 校验逻辑散在各处 | 收敛到 `roadmap/schema` 与 `memory/schema` 两个模块，统一 issue 形状 |
+| 手写校验器发散 | 校验逻辑散在各处 | 收敛到 memory 的 schema/路径/格式校验（已实现）与未来的 roadmap/schema，统一 issue 形状 |
 
 ## 7. 一句话验收
 

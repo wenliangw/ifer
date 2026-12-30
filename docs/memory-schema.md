@@ -1,368 +1,315 @@
-# 记忆 schema v0
+# 记忆 schema
 
-> **Status: legacy v0 design.** The current architecture is a file-backed memory tree: a leaf is a Markdown file at `scenarios/<scenario>/<kind>/<area...>.md`, the path is the identity, and scenario/kind are derived from it. This document still describes the older per-record `id/scope/project` model and is pending a rewrite.
+> **状态：已实现（2026-12）。** 本文描述当前 `@ifer-ai/memory` 的 file-backed memory tree、memory 工具层，以及 `@ifer-ai/memory-pipeline` 的 tool-calling curator 契约。
+>
+> 旧版 v0 的 `id / scope / project`、结构型路线图记忆、任务上下文和执行事件日志不属于当前 memory schema；相关部分是未来运行时与路线图的目标设计，见 [路线图 schema](./roadmap-schema.md)。当前 `@ifer-ai/memory` 不保存 roadmap、task context 或 event log。
 
-> 新 harness 记忆基座的第一份设计。
-> 上游：mesync 的现行记忆流程（`/home/7c/mesync-core`）。
-> 本文定「存什么、怎么找、怎么被用上」，不定装配器实现。
+## 1. 模型
 
-## 0. 它必须同时满足七件事
+- **文件即真相。** 一个 memory leaf 是一个 Markdown 文件；frontmatter 存结构，body 存散文。
+- **路径即身份。** leaf 没有稳定 id：路径就是地址，`scenario` 和 `kind` 从路径派生。
+- **文件夹是纯 scope 容器。** 文件夹没有摘要、索引、记录或 frontmatter；文件夹名就是描述。
+- **没有 `project` / `features` / `records` 层。** 当前树只有 `scenarios/` 根。
+- **没有 per-fact id、没有 `title`、没有 `pending` 确认态。**
+- **成长即重构。** 一个 leaf 语义分叉时变成文件夹，旧 leaf 文件被删除，不保留为归档或 retired 文件。
 
-| # | 需求 | 来源 |
-|---|---|---|
-| 1 | 规则按场景筛、按节点选，不全量注入 | 规则编排 |
-| 2 | 路线图节点能引用记忆，反向能查「谁用过」 | 先想后做 |
-| 3 | 点亮失败能追回具体节点与证据，长成纠错记忆 | 点亮机制 |
-| 4 | 用户与 Agent 能同时维护，用户编辑是权威 | 共同维护 |
-| 5 | 注入的东西能回放（模型可见即已记录） | 可追溯 |
-| 6 | 不重蹈 mesync 已知的重复 / 腐烂问题 | 未决设计.md |
-| 7 | **路线图长期留存，可被归档、可被检索** | 本文件 §3 |
+## 2. 目录布局与路径
 
-## 1. 三条基调（已定）
+记忆根目录是一个已存在的绝对目录。`@ifer-ai/memory` 管理的树位于：
 
-1. **文件即真相。** 一条记录一个文件，frontmatter 放结构，正文是散文（结构型记录除外，见 §2）。git 可同步，用户可用编辑器直接改，Web UI 直读。执行事件另存 append-only 日志，两边用 `id` 关联。
-2. **`when` 与 `applies` 分开。** `when` 是自由文本「情形」，人读、也是将来联想的燃料；`applies` 是机器筛选条件。
-3. **`enforcement` 三档。** `must / should / info`，决定它能不能被硬校验。
-
-## 2. 两类记录：散文型与结构型
-
-**校验跟随消费方，而不是跟随 kind。**
-
-| 记录类型 | 谁读它 | 是否校验 |
-|---|---|---|
-| 散文型（wiki / decision / taste / correction / tool / convention） | 只有模型读 | **校验最小信封**（frontmatter 的字段类型/枚举/必填/路径安全）；正文不校验，判断仍归 Agent |
-| 结构型（roadmap） | **代码要执行它**（验收标准要被求值、点亮要被判定） | **必须校验** |
-
-这是对 mesync「不做字段校验」的一条修正：它成立的前提是“没有代码依赖字段内容”。路线图打破了这个前提——`done_when` 会被 harness 拿去跑，格式错了就是把错误当验收。散文记录也至少要校验用于存储与路由的**最小信封**：路由要读 `id/kind/scope/status/applies` 等字段，字段坏了就找不回来；正文和判断仍不校验。
-
-### 2.1 散文型记录
-
-```yaml
----
-id: mem_7f3a9c12e0d4          # 稳定标识，生成一次，永不随标题变
-kind: decision                # wiki | decision | taste | correction | tool | convention
-scope: project                # scenario | project
-scenario: code
-project: harness
-
-title: 基座选型：新仓库 + Cordis 自研   # 可改，不作地址
-
-when:                         # 情形：自由文本，数组，可空
-  - 在决定是否复用某个现成框架或包时
-  - 开始一个新仓库、要定技术底座时
-
-applies:                      # 筛选：机器读，全部可空
-  scenarios: [code]           # 空 = 所有场景
-  nodes: [planning]           # 节点 kind 词表，空 = 不按节点筛
-  tags: [architecture, dependency]
-  enforcement: should         # must | should | info
-
-status: active                # active | superseded | retired
-archive: false                # 用户手动归档，归档后不进默认视图、不参与路由
-author: agent                 # user | agent
-created: 2026-12-06T07:02:41Z
-updated: 2026-12-06T15:47:00Z
-revision: 2
-supersedes: mem_5c81a3b7f0d2  # 可选：指向被这条替换的记录
-
-source:                       # 出处：它凭什么成立
-  thread: <会话 id>
-  node: <路线图节点 id>
-  evidence: <命令输出 / diff / 用户确认 的引用>
----
-
-## 正文
-
-散文。不校验正文内容和长度（注入时只取摘要）。
+```text
+<root>/
+  scenarios/
+    <scenario>/
+      <kind>/
+        [.../<area>/]
+          <leaf>.md
 ```
 
-| 字段 | 治什么 |
-|---|---|
-| `id` | 标题即地址（mesync 靠标题当文件名，改标题引用就断） |
-| `when` | 记录没有「情形」——重复认不出、联想无燃料 |
-| `applies` | 规则无法按场景 / 节点筛选 |
-| `status` | 用字段表达 active / superseded / retired；写入即事实，记错靠后续更正 |
-| `archive` | 用户主动收纳，区分「过时」与「暂时不想让它进上下文」 |
-| `revision` + `supersedes` | 写入没有「改」路径，同名加 `-2` |
-| `source` | 记忆没有出处，追不回哪次执行 |
-| `enforcement` | 「必须遵守」和「仅供参考」混在散文里 |
+- `scenario`、`kind`、每个 area 目录名和 leaf 文件名都必须是 slug：
+  `^[a-z0-9]+(?:-[a-z0-9]+)*$`
+- `kind` 必须是六个合法 kind 之一（见 §4）。
+- 路径格式：
 
-### 2.2 两种散文记忆，按被不被路由分
+```text
+scenarios/<scenario>/<kind>/[.../<area-folder>]/<leaf>.md
+```
 
-- **可路由记忆**：`applies` 至少填了一项 → 在节点装配时被选中。
-- **档案记忆**：`applies` 全空 → 只在追溯、检索、UI 浏览时读到。
+- 例：
 
-这不是缺陷，是分工。mesync 的「记录是档案，不在交付路径上」仍然成立——只是档案里的一部分可以升级成可路由。
+```text
+scenarios/code/taste/code-development-norms.md
+scenarios/code/taste/code-development-norms/component-development-norms.md
+```
 
-### 2.3 `convention`：第六块散文记忆
+- `list` 只扫描 `scenarios/` 下的 `.md` 文件；根目录中的其他内容不参与 memory tree。
+- 不支持通过 `write` / `update` 重命名或移动 leaf；路径演化由 `split` 完成。
+- 当前没有 memory-to-memory 路径引用系统；`split` 不会更新其他 leaf 中可能存在的旧路径文本。
 
-前五块（认知 / 决策 / 品味 / 纠错 / 工具）回答「我理解到了什么」。`convention` 回答「**这里的规矩是什么**」。
+## 3. 一个 leaf 的格式
 
-**它和 `decision` 的边界**
-
-| | decision | convention |
-|---|---|---|
-| 回答 | 为什么这么定（含被放弃的方案） | 这里的规矩是什么 |
-| 时态 | 指向**过去**的判定 | 指向**未来**的约束 |
-| 原因 | **必须有**（要推翻它需不需要先知道为什么） | 可以没有；写得出才写 |
-| `enforcement` | 通常 `info` | 通常是 `must` 或 `should` |
-| 典型 | 「选 Cordis 而不是 DSH 包，因为…」 | 「提交前必须跑 pnpm test」 |
-
-判据一句话：**要推翻它，需不需要先知道它为什么这么定？** 需要 → `decision`；不需要，它就是规定 → `convention`。
-
-**它和 `taste` 的边界**：`taste` 必须有「用户对某个产物的认可」作为来源；`convention` 可以来自团队规范、平台限制、行业惯例，也可以是 Agent 自己定的工作纪律——**不要求用户认可**。
-
-**它和 `tool` 的边界**：`tool` 会动手（输入输出说得清的一步）；`convention` 只约束行为，不动手。
-
-**为什么需要它**：五块里没有一块能干净地装「规范」。硬塞进 `decision` 会把「有取舍的判断」和「没得选的规矩」混成一种，而它们的生命周期完全不同——决策会过期，规范会长期有效。
-
-`convention` 是**规则编排的主要对象**：规则编排里的「规则」，主要指 `kind: convention` 的记录。`decision` 也可以带 `applies` 参与路由，但它的默认角色是 `info` 级参考，不承担约束。
-
-## 3. 路线图：结构型记忆
-
-路线图不是用完即弃的执行中间态。它是**一次任务怎么走的完整记录**：节点、顺序、每步的验收标准、点亮证据、失败与 changelog。任务结束后它仍然有用——它是同类任务的下一次先例。
-
-因此路线图和记忆共用同一套存储、同一套 `id` / `status` / `revision` / `supersedes`，但正文是结构化的。
+frontmatter 字段（读取时必须存在 `created` / `updated`，其余字段有缺省值；见下表）：
 
 ```yaml
 ---
-id: plan_8b2c4f0a91e3
-kind: roadmap
-scope: project
-scenario: code
-project: harness
-
-title: 为新 harness 搭记忆基座
-status: active                # planning | active | superseded | retired
-outcome: null                 # completed | abandoned | null（执行中或未开始）
+when:
+  - when writing code
+applies:
+  scenarios: [code]
+  nodes: [implement]
+  tags: [style]
+  enforcement: should
+status: active
 archive: false
-
-when:                         # 同样是情形，供以后检索“以前遇到过类似任务”
-  - 要给一个新系统设计持久化层
-labels: [architecture, memory]  # 仅供浏览 / 筛选，不参与路由（见 §3.3）
-
-created: 2026-12-06T15:30:00Z
-updated: 2026-12-06T16:10:00Z
+author: agent
+created: 2026-12-30T00:00:00.000Z
+updated: 2026-12-30T00:00:00.000Z
 revision: 1
-supersedes: null              # 重规划时指向被取代的旧图
-nodes: [...]                  # 见下
+source:
+  thread: thread-1
+  node: node-1
+  evidence: task-entry-1
 ---
+Use files for persistence.
 ```
 
-### 节点（Node）
+`kind`、`scenario`、`path` 不在 frontmatter 中；它们由路径派生。禁止出现 `id`、`kind`、`title`、`scope`、`scenario`、`project` 这些字段。
 
-```yaml
-- id: node_01
-  kind: research             # 取自封闭词表，见 §6
-  title: 读 mesync 现行记忆流程
-  goal: 搞清 kind/scope/检索/注入各自怎么做的
-  done_when:                 # 两种合法形态，见 §4
-    type: exec
-    command: pnpm test
-    expect: exit 0
-  status: lit                # pending | active | lit | failed
-  uses: [mem_7f3a9c12e0d4]   # 这条节点注入了哪些记忆
-  evidence:                  # 点亮证据，不可手改
-    at: 2026-12-06T15:52:00Z
-    output_ref: log/step-17
-  changelog: []              # 执行期发现的问题，逐条追加
-  needs_user_check: false
-```
+| 字段 | 类型 | 默认 / 约束 | 说明 |
+|---|---|---|---|
+| `when` | `string[]` | 写时默认 `[]`；读时缺失为 `[]` | 自由文本“什么时候应该想起它”；允许空数组；不做语义校验 |
+| `applies` | object | 默认 `{}` | 机器筛选条件；仅允许 `scenarios` / `nodes` / `tags` / `enforcement` 四个键 |
+| `applies.scenarios` | `string[]` | 可选；可为空 | 可路由场景的提示；路径的 `scenario` 仍然是主范围；若填写，路由要求包含当前 scenario |
+| `applies.nodes` | `string[]` | 可选 | 节点 kind 词表；用于 node-stage 匹配 |
+| `applies.tags` | `string[]` | 可选 | 与节点的 tags 求交集 |
+| `applies.enforcement` | `must` \| `should` \| `info` | 缺省视为 `info` | 路由优先级和强制等级 |
+| `status` | `active` \| `superseded` \| `retired` | 默认 `active` | `route` 只取 `active` |
+| `archive` | boolean | 默认 `false` | `route` 只取非归档 leaf；`search`/`list` 默认不排除归档，除非用 `statuses` 过滤 |
+| `author` | `user` \| `agent` | 读取缺失时 `user`；`Memory.write` 新建时缺省 `agent` | `update` / `split` 会保留原值，除非在输入中显式覆盖 |
+| `created` | string | 读取时必须存在；store 写入时填当前时间 | 创建时间；`update` 保留；`split` 的子 leaf 继承父级 `created` |
+| `updated` | string | 读取时必须存在；store 写入时填当前时间 | 最后更新时间；`update` / `split` 子 leaf 设置为当前时间 |
+| `revision` | integer ≥ 1 | 读取缺失时 `1`；新建为 `1` | `update` 递增；`split` 子 leaf 从 `1` 开始 |
+| `supersedes` | string | 可选 | 仅作为字段保存；当前不维护取代链、不检查环，也不由 `route` 解释 |
+| `source` | object | 可选 | `thread` / `node` / `evidence` 都是可选字符串；store 不强制；pipeline 要求输入至少有一个非空锚点，并在新 leaf 上附加 |
+| `extra` | object | 只读派生字段 | 未知的 top-level 字段被保留为 `extra`，并在重写时继续序列化；不是 frontmatter 内置字段 |
 
-### 生命周期
+- `body` 是 Markdown 文本；`MemoryWriteInput` 中 `body` 必填，内容不校验。
+- 读路径上 frontmatter 缺失、不是 mapping、字段类型不合法或包含路径派生字段时，该 leaf 为非法记录。
+- 未知 top-level 字段不是错误：它们进入 `MemoryLeaf.extra` 并原样保留。
+- `source` 的任一子字段必须是字符串；空字符串会被读取校验拒绝（非法记录）。工具层同样拒绝空字符串。
 
-```
-planning ──提交／用户确认──> active ──全部节点点亮──> outcome=completed
-                              │
-                              ├── 放弃 ──────────> outcome=abandoned
-                              └── 重规划 ────────> status=superseded（新记录 supersedes 指向它）
-```
+## 4. Kind、status、author、enforcement
 
-三条规则：
+### 4.1 Kind
 
-- **执行期不可变（针对内存快照，不是磁盘文件）。** 节点、验收标准、顺序在本次执行中不能改；有问题写进 `changelog`。变更的两条路径：用户暂停后改文件（同图 `revision + 1`，见路线图 schema §7.2）／Agent 发现计划错走重规划（新图 + supersede）。
-- **重规划沿用已有机制**：不需要新工具，`memory_supersede` 就够了。旧图保留，与新图 diff 可算。
-- **归档是用户的权利。** `archive: true` 后不进默认视图、不参与路由，但仍在库里可检索。区别于 `retired`（过时/被推翻）：归档只表示“用户不想它出现在眼前”。
-
-### 3.3 路线图不参与路由
-
-最初的设计是「归档的路线图作为规划先例被注入」，这条被否掉了：**路线图仅作为归档**。
-
-理由：记忆的支撑已经由**记忆记录 + 规则编排**承担，而记忆是从**执行过程和结果**沉淀的，不是从任务本身。任务图重复出现的概率低、迁移价值不确定，把它塞进路由只会让第一段筛选变贵，并让路线图数量增长污染检索。
-
-因此：
-
-- 路线图**没有 `applies`**，不进 `memory_route` 的候选池，不占节点预算；
-- `labels` 只用于 UI 浏览和筛选；
-- 归档是纯收纳动作，没有隐性的路由语义。
-
-### 3.4 情形必须在写入时带上
-
-既然路线图不参与路由，mesync 那条「记录里没有情形」的问题就不能指望路线图来补。它必须由**记忆记录在写入时**携带：
-
-- `when`：这次是什么情形
-- `source.node` + `source.thread`：这条记忆是从哪个任务的哪个节点、哪次会话里长出来的
-
-这就是「从执行过程与结果沉淀」的具体含义：**写入那一刻就要把过程锚点记下来**，而不是等到以后去翻路线图。路线图是归档，记忆记录才是会被复用的东西。
-
-### 3.5 沉积管道：任务上下文 → 长期记忆
-
-记忆不是任务结束时空想出来的，是执行过程中攒出来的。
-
-```
-执行期  边做边记 → 任务上下文（每张图一份，随图归档）
-                    ↓ 在 record 类节点
-沉淀    挑出跨任务有用的条目 → 长期记忆（带 when / applies / source）
-```
-
-- **任务上下文**是任务级的临时记忆，只服务这一张图的节点交接（详见 [路线图 schema §6.2](./roadmap-schema.md#62-任务上下文task-context)），不进长期记忆的检索
-- **长期记忆**是跨任务资产，要过 `record` 节点那道元规则的筛
-- 沉淀时 `source.node` 指向条目出生的节点，`source.thread` 指向那次任务
-
-两条边界的意义：任务上下文允许粗糙（它只服务一次任务），长期记忆必须精炼（它要被反复注入）。**混在一起，要么长期记忆被任务流水污染，要么节点交接没有足够的细节。**
-
-## 4. 验收标准（`done_when`）
-
-只有两种合法形态，**不存在“模型自行判断”这一档**：
-
-```yaml
-# ① 可执行断言：harness 在沙箱里跑，退出码 / stdout 作为证据
-type: exec
-command: pnpm test
-expect: exit 0                 # 也支持 stdout 匹配
-
-# ② 用户断言：必须用户点确认才亮
-type: user
-prompt: 请看这张图是否满足空态要求
-```
-
-两条约束：
-
-- **规划期冻结**，执行期不可改。要改必须走重规划。
-- **红灯校验**：规划完成后、执行开始前，对每条 `exec` 断言在当前状态跑一次，**必须失败**。已经通过的说明节点多余或标准是假的。
-
-## 5. 状态机与工具
-
-散文记忆没有 pending 确认态：**写入即 active**。记忆写错是允许的，由用户或后续输入纠正。
-
-```
-active  ──被取代────────────────> superseded  （supersedes 指向新记录）
-active  ──过期 / 被推翻──────────> retired
-```
-
-路由永远只读 `status: active` 且 `archive: false`。
-
-| 工具 | 语义 |
+| kind | 内容 |
 |---|---|
-| `memory_write` | 新建；带 `id` 则 upsert（revision 必须匹配） |
-| `memory_patch` | 改字段或正文，`revision + 1` |
-| `memory_supersede` | 原子：新记录 active + 旧记录 superseded + 双写指针 |
-| `memory_retire` | 退役，记原因进日志 |
-| `memory_archive` | 用户归档（`archive: true / false`） |
-| `memory_route` | 输入场景 + 节点，返回该注入的记录；同时输出被裁掉的部分 |
-| `roadmap_write` | 写路线图（结构型，校验） |
-| `roadmap_lit` | 点亮节点，只能由验收求值写入，不接受模型自述 |
-| `roadmap_changelog` | 执行期追加问题说明 |
-| `memory_read` / `memory_search` | 追溯用；`search` 维持字面匹配即可 |
+| `wiki` | 事实、结构和约束（事实型内容） |
+| `decision` | 为什么这样选、取舍与被放弃的方案 |
+| `taste` | 被产物或用户认可的做法、偏好 |
+| `correction` | 代价明确的错误与修正 |
+| `tool` | 可复用的判断步骤、流程或工具知识 |
+| `convention` | 约束行为的规则；不解释为什么 |
 
-**符号级不变量**（写进代码当断言）：
+- `cognition` 已废弃，事实用 `wiki`。
+- 语义上“选哪个 kind、什么内容值得记、何时 update/split”由 `@ifer-ai/skills` 的 `memory-curator` skill 与规则定义；memory schema 只校验结构和枚举。
 
-- `status: active` 的记录 `id` 唯一、`revision ≥ 1`
-- `supersedes` 形成链，不允许环
-- 被注入的记录必须 `status: active` 且 `archive: false`
-- `enforcement: must` 必须至少有一个 `applies.scenarios`（否则会在所有场景生效，多半是写漏）
-- `status: lit` 的节点必须有 `evidence`，且 `evidence` 来自验收求值，不来自模型
+### 4.2 Status / author / enforcement
 
-## 6. 目录布局与两段式筛选
+- `status`：`active` / `superseded` / `retired`。
+- `author`：`user` / `agent`。
+- `enforcement`：`must` / `should` / `info`。
+- 没有 `pending` 状态，也没有“等待用户确认”的写入态。
+- 当前 memory 包没有自动把旧叶子置为 `superseded` 或 `retired` 的操作；这些值由 `write` / `update` 输入或用户编辑提供。
 
-```
-<数据根>/memory/
-  scenarios/<场景>/
-    records/<kind>/                  # 场景级散文记录
-    features/<项目>/records/<kind>/  # 项目级散文记录
-    plans/                           # 路线图（结构型，按场景、按项目分）
-  _paths/
-  _logs/                             # 执行事件（append-only）
+## 5. 操作 API
+
+创建：
+
+```ts
+const memory = createMemory({ root: '/absolute/path/to/memory-root' })
 ```
 
-**第一段（规划期，按场景筛）**
+`Memory` 的方法：
 
-```
-保留 status=active 且 archive=false，且（applies.scenarios 含当前场景 或为空）
-无条件保留 enforcement=must
-（只扫散文记录；roadmap 不参与路由）
-```
-
-**第二段（执行期，按节点选）**
-
-```
-从候选池保留：
-  must                              —— 全节点生效
-  applies.nodes 含 node.kind        —— 结构匹配
-  applies.tags 与 node.tags 交集     —— 结构匹配
-其余丢弃
-```
-
-三条纪律：
-
-1. **不做语义匹配。** `tags` 是规划期显式标上的，执行期只做集合交集——同输入必得同输出，可复现。
-2. **`must` 有总量参考线**（沿用 2000 字符，超了提醒整理，不拦）。它就是新的「AGENT.md 预算」。
-3. **超预算时按 `must > should > info`、同级按 `updated` 倒序裁**，并把裁掉的记进装配清单——用户要能看见「这次因为预算没放这条」。
-
-**主语是谁**：规则编排针对的主要是 `kind: convention`（见 §2.3）。`must` 级几乎都来自 convention；`decision` 参与路由时默认 `info`。
-
-### 6.1 层常驻约束视图（取代每层 AGENT.md）
-
-不再有手写的层交付文件。原本装在那份文件里的东西各有归宿：
-
-| AGENT.md 里的段落 | 归宿 |
+| 方法 | 行为 |
 |---|---|
-| 开工步骤、产物形态、默认做法 | 场景卡 → 规划期的路线图模板输入 |
-| 必须遵守的（硬规则） | `enforcement: must` 的路由记录 |
-| 软性纪律、粒度要求 | `enforcement: should` 的路由记录 |
-| 已有什么工具 | 能力面（插件清单），不是内容 |
+| `read(path)` | 读取一个 leaf；返回 `MemoryLeaf`（含 `body`、`fingerprint`）；失败返回 `MEMORY_NOT_FOUND` / `MEMORY_INVALID_PATH` / `MEMORY_INVALID_RECORD` 等 |
+| `list(prefix?)` | 递归列出 `prefix` 下的所有合法 leaf；省略时从 `scenarios/` 开始；结果按 path 排序；非法 leaf 不进入结果 |
+| `ls(path?)` | 只列当前目录的直接子文件夹和 leaf 摘要，不返回 body；省略 path 时为 `scenarios`；leaf 摘要包含 `path/name/kind/status/archive`；缺失目录返回空结果 |
+| `check()` | 返回 `MemoryIssue[]`；检查非法路径和非法 leaf 文件；不抛异常 |
+| `search(query, options)` | 在指定 `scenario` 与可选 `prefix` 内做 literal 搜索；详见 §6.1 |
+| `route(input)` | 按 `scenario` + 节点 kind/tags 做确定性路由；详见 §6.2 |
+| `write(path, input)` | 创建新 leaf；自动创建缺失父目录；目标已存在返回 `MEMORY_ALREADY_EXISTS`；返回带 fingerprint 的 leaf |
+| `update(path, input, { expectedFingerprint })` | 按 fingerprint 乐观锁更新已有 leaf；省略字段保留；旧 fingerprint 不匹配返回 `MEMORY_CONFLICT`；`updated` 更新、`revision + 1`；保留 `created` / `author` / `extra`（显式 patch 的字段除外） |
+| `split(path, children, { expectedFingerprint })` | 将 leaf 演化成文件夹；至少两个 children；旧 leaf 文件删除；详见 §6.3 |
 
-UI 提供**由数据生成的**「本层常驻约束」视图：把该场景下所有 `must` 记录 + 高优先 `should` 拼成一页，只读，不可手写。
+`MemoryResult<T>` 的形状：
 
-为什么不影响安全线：`must` 记录在 `memory_route` 里是**硬命中**的，不经过检索；而「开工步骤」本来就该在规划期作为模板读，放在层文件里会和路线图重复。
+```ts
+type MemoryResult<T> =
+  | { success: true; data: T; code: MemoryCode; logType: 'info' }
+  | { success: false; data: null; code: MemoryCode; logType: 'error'; reason?: string }
+```
 
-## 7. 注入与日志的分工
+### 5.1 `ls` 与 `list` 的区别
 
-| 存哪 | 存什么 | 可变性 |
+- `ls(path?)` 是目录导航：只返回当前目录的直接子文件夹和 leaf 摘要，不读取/返回正文。
+- `list(prefix?)` 是编程接口：返回子树中所有合法 leaf 的完整记录（含正文、frontmatter、fingerprint）。
+- 模型工具只暴露 `memory_ls`，不暴露 `memory_list`。
+
+### 5.2 `write` / `update` / `split` 的存储行为
+
+- `write` 新建 leaf；输入字段来自 `MemoryWriteInput`：`when?`、`applies?`、`status?`、`archive?`、`author?`、`supersedes?`、`source?`、`body`。未提供的字段使用默认值；`author` 默认 `agent`。
+- `update` 接受 `Partial<MemoryWriteInput>`（不含 `created`、`updated`、`revision`、`fingerprint`）；传入字段替换，省略字段保留；`updated` 总是当前时间，`revision` 加一。显式传入 `status` / `archive` / `author` / `source` 可以改变对应字段；`extra` 保留。
+- `split` 的每个 child 是 `{ slug, input: MemoryWriteInput }`；`input.body` 必填。child 未提供 `when` / `applies` / `status` / `archive` / `author` / `source` / `supersedes` 时继承父 leaf；`created` 继承父 leaf，`updated` 为当前时间，`revision` 为 `1`，`extra` 继承父 leaf。父 leaf 文件最终被删除。
+- `split` 失败时会清理已创建的临时文件夹；旧的 leaf 不应变成半拆分状态。
+- 所有写入都是 temp file + rename 的原子写；`fingerprint` 是序列化后完整文件内容的 SHA-256。
+- `expectedFingerprint` 必须来自最近一次 `read`；用户手改后旧 fingerprint 不匹配会失败，不会覆盖用户编辑。
+
+## 6. 检索与路由
+
+### 6.1 `search`
+
+`search(query, options)` 是 literal 搜索，不做语义匹配：
+
+- `query` 必须非空；
+- `scenario` 必填，`prefix` 可选（`prefix` 必须位于该 scenario 下）；
+- 搜索文本：路径描述（去掉 `scenarios/<scenario>/<kind>/` 前缀和 `.md` 后的 area/leaf slug）、`body`、`when`；
+- `kinds`、`statuses` 可选过滤；
+- 默认大小写不敏感；`caseSensitive: true` 可切换；
+- 结果按 path 排序；`limit` 是排序后的截断；
+- 默认不排除 `retired` / `archived` leaf，除非用 `statuses` 过滤；需要只取 active 时请显式传 `statuses: ['active']`。
+
+### 6.2 `route`
+
+`route({ scenario, prefix?, node: { kind, tags? } })`：
+
+1. 只考虑 `status === 'active'` 且 `archive === false` 的 leaf；
+2. 只考虑 `routable` leaf：`applies` 至少含有 `scenarios` / `nodes` / `tags` 中一项；
+3. 路径的 `scenario` 必须等于输入 `scenario`；若 `applies.scenarios` 非空，也必须包含输入 `scenario`；
+4. node-stage 匹配：
+   - `must`：总是匹配；
+   - `should` / `info`：`applies.nodes` 包含 `node.kind`，或 `applies.tags` 与 `node.tags` 有交集；
+5. 排序：`must` → `should` → `info`，同级按 `updated` 倒序，再按 path 字典序；
+6. 只读取指定的 scenario/prefix 范围，不扫描全库。
+
+当前 `route` **没有**预算裁剪、manifest 输出或规划/执行两段装配；它只返回匹配的 leaf 列表。这些属于未来 harness 的设计。
+
+### 6.3 `split`
+
+`split(path, children, { expectedFingerprint })`：
+
+- target folder 必须不存在；`children` 至少两个，slug 合法且唯一；
+- 父 leaf 必须存在且 fingerprint 匹配；
+- 旧 leaf 文件删除，旧路径失效；不保留 retired/archive/supersedes 副本；
+- 新路径：`<parent stem>/<child slug>.md`；
+- 子 leaf 使用 §5.2 的继承规则。
+
+## 7. Memory 工具层
+
+`createMemoryToolset` 把 memory 操作暴露为 LLM tool-call 定义：
+
+```ts
+const toolset = createMemoryToolset({
+  memory,
+  scenario: 'code',
+  prefix?,        // 可选，进一步缩小范围
+  source?,        // allowWrite: true 时必填
+  allowWrite?,    // 默认 false
+})
+
+toolset.definitions() // JSON Schema 工具定义
+await toolset.execute('memory_ls', '{"path":"scenarios/code/taste"}')
+```
+
+工具集在创建时绑定 `scenario` 和可选 `prefix`；工具不能访问 scope 之外的路径；`allowWrite` 为 false 时只暴露读工具。
+
+| 工具 | 参数 | 说明 |
 |---|---|---|
-| 记录文件 | 正文、结构字段 | **可变**（用户随时改） |
-| 执行事件日志 | `memory-write`(id, revision, author)、`memory-inject`(node_id, **渲染后文本**、被裁掉的 id)、`roadmap-lit`(evidence) | **不可变** |
+| `memory_ls` | `{ path? }` | 目录概览，返回文件夹和 leaf 摘要；省略 path 时使用 tool scope |
+| `memory_read` | `{ path }` | 读取 leaf，返回正文和 fingerprint |
+| `memory_search` | `{ query, kinds?, statuses?, caseSensitive?, limit? }` | 在当前 scope 内搜索 |
+| `memory_write` | `{ path, input: { when?, applies?, body, supersedes? } }` | 创建新 leaf；`body` 必填 |
+| `memory_update` | `{ path, expectedFingerprint, patch: { when?, applies?, body?, supersedes? } }` | 更新已有 leaf |
+| `memory_split` | `{ path, expectedFingerprint, children: [{ slug, input }] }` | 拆分叶子 |
 
-**注入事件存渲染文本本身，不能只存引用。** 因为文件可变——用户改了正文之后，只凭 `id + revision` 未必能重建当时那段 prompt。存文本是「模型可见即已记录」的最低成本实现。
+工具层的额外约束：
 
-`revision` 另做一件事：并发写入的乐观锁，对不上就拒绝并回显当前版本。
+- 写入类工具的参数不接受 `source`、`author`、`status`、`archive`、`created`、`updated`、`revision` 等 store 元数据；`memory_search` 的 `statuses` 只是过滤参数；`source` 由工具层在 `memory_write` 时注入；
+- `memory_update` 保留现有 provenance；`memory_split` 的子 leaf 继承父 metadata，除非工具输入允许的字段覆盖；
+- 参数错误和 memory 操作失败都以 `MemoryResult` 返回，模型可以读取 `code` / `reason` 后重试或改变操作；
+- `memory_write` 的 `supersedes` 是允许的内容字段；`status` / `archive` 不能通过工具直接设置；
+- 工具集绑定当前 `source`；`source` 至少需要一个 `thread` / `node` / `evidence` 非空锚点（pipeline 输入校验）；模型不能伪造 source；
+- `MEMORY_READ_TOOL_NAMES`、`MEMORY_WRITE_TOOL_NAMES`、`MEMORY_TOOL_NAMES`、`MEMORY_TOOL_DEFINITIONS` 从 memory 包根入口导出。
 
-## 8. 从 mesync 迁移
+当前**没有** harness 级工具注册表；`@ifer-ai/memory-pipeline` 在每次 `process` 时自行创建 toolset，把 `definitions()` 放进 LLM 请求，并处理返回的 `tool-call`。普通 Agent 若要使用 memory 工具，需要由未来 harness 把同样的 definitions 暴露给模型，并把 tool-call 路由到 `toolset.execute`。
 
-现成字段直接映射：`kind` / `scope` / `scenario` / `project` / `title` / `created` / 正文。
-需要补的：`id`、`status`（全设 active）、`when`（后补）、`applies`（先留空 → 档案型）。
-企业现状没有路线图，所以结构型记录从零开始积累。
+## 8. Memory pipeline
 
-**`convention` 的迁移是个例外**：mesync 的旧记录没有这块，但旧 `AGENT.md` 里「纪律」「硬规则」「本场景的粒度」三段，正是 convention 的内容。迁移时按段落拆出来，逐条落成 `kind: convention` 记录，`enforcement` 由原文语气决定（「不许」→ `must`，「建议/倾向」→ `should`）。
+```ts
+const pipeline = createMemoryPipeline({ memory, skills, llm })
+await pipeline.process({
+  scenario: 'code',
+  candidate: '...',
+  source: { thread, node, evidence },
+})
+```
 
-迁移不追求一次性补全 `when`：先让旧记录以档案身份进来，谁能被用上再逐条升级——「泛化不是存一个抽象节点，而是把同一条记忆的 `when` 写得更一般」。
+- `skills` 默认读取内置 `memory-curator`；pipeline 加载 `SKILL.md` 和 `rules/{writing,evolution,examples}.md`。
+- pipeline 创建一个 `allowWrite: true`、绑定 `scenario` + 输入 `source` 的 toolset，然后把 reading/writing/evolution/examples 规则和工具定义交给模型。
+- 模型按 `memory_ls` → `memory_read` / `memory_search` 导航；随后最多调用一次 `memory_write` / `memory_update` / `memory_split`；结束时必须以纯文本返回原因。
+- tool-call 结果以 `{ role: 'tool', toolCallId, content: JSON.stringify(MemoryResult) }` 回填，再进入下一轮模型调用。
+- 最多 12 个模型 step；一次 run 只允许一个成功的 mutation；之后再来 mutation 工具调用会收到失败结果而不是执行。
+- 没有 mutation = `skip`；outcome 为 `{ action, reason, leaves }`。
+- 输入 `source` 必须至少含一个非空 `thread` / `node` / `evidence` 锚点。
+- 旧的 draft → plan 两阶段 JSON 流程已删除；当前不存在 `MemoryDraft` / `MemoryPlan` / `MemoryLocalTree` / `parseDraft` / `parsePlan` 这些公开 API。
 
-## 9. 待定
+pipeline 错误码：
 
-1. **记忆写作规则怎么落。** 现由 `@ifer-ai/skills` 内置的 memory-curator skill + rules 定义（提炼、放置、演化/拆分）；本 v0 文档的旧写作规则已废弃。
-2. **`record` 节点的装配必须回看执行证据。** 这是逐节点装配里唯一的例外：要带上已完成节点的 goal + evidence + changelog 摘要，否则 Agent 写不出情形。需要定摘要的长度与形式。
-3. **「本层常驻约束」视图的排序规则。**
+| code | 含义 |
+|---|---|
+| `MEMORY_PIPELINE_SUCCESS` | 成功（包括 skip） |
+| `MEMORY_PIPELINE_INVALID_INPUT` | scenario / candidate / source 缺失或非法 |
+| `MEMORY_PIPELINE_SKILL_FAILED` | skill 或规则加载失败 |
+| `MEMORY_PIPELINE_LLM_FAILED` | 模型流失败、最终没有文本，或超过 tool-loop 步数上限 |
+| `MEMORY_PIPELINE_MEMORY_FAILED` | memory 工具执行意外抛错 |
 
-（节点 kind 词表已定：`research / scope / implement / verify / review / record`，封闭枚举。）
-（路线图的归档粒度已定：下图仅归档，不做模板沉淀层，不参与路由。）
+pipeline 当前**没有**接入 harness/record 节点；也没有用真实模型配置和网络做过端到端测试。
 
-## 10. 验收（这份 schema 落地了没有）
+## 9. 错误码
 
-- 改一条记录的标题，引用它的路线图节点不受影响。
-- 同一条记忆被改正文后，用当时的注入事件能还原当时的 prompt 片段。
-- 给同一（场景 + 节点），`memory_route` 两次返回完全相同的结果。
-- 把现有 mesync 数据跑一遍迁移，正文零丢失、无一条变成不可读。
-- 归档的路线图不出现在 `memory_route` 的任何输出里。
-- 每条从执行中沉淀的记忆都带 `source.node` 与 `source.thread`，可追回具体节点。
-- `roadmap_lit` 无法被模型直接调用成功（只有验收求值能写点亮）。
-- 一条 `convention` 与一条 `decision` 在 UI 上能被区分（不同颜色/图标），因为它们的生命周期不同。
+memory 公共错误码：
+
+| code | 含义 |
+|---|---|
+| `MEMORY_SUCCESS` | 成功 |
+| `MEMORY_INVALID_PATH` | leaf / 目录 / prefix 路径不合法 |
+| `MEMORY_INVALID_INPUT` | 写入、搜索、路由或工具参数非法 |
+| `MEMORY_INVALID_RECORD` | leaf 文件存在但 frontmatter/路径派生字段非法 |
+| `MEMORY_NOT_FOUND` | leaf 不存在 |
+| `MEMORY_ALREADY_EXISTS` | 目标 leaf / split folder 已存在 |
+| `MEMORY_CONFLICT` | `expectedFingerprint` 与当前文件不匹配 |
+| `MEMORY_READ_FAILED` | 文件或目录读取失败 |
+| `MEMORY_WRITE_FAILED` | 写入失败 |
+
+## 10. 当前边界与未实现项
+
+已实现：
+
+- file-backed memory tree、路径身份、frontmatter 校验、原子写、fingerprint 乐观锁；
+- `ls` / `read` / `list` / `check` / `search` / `route` / `write` / `update` / `split`；
+- scope-bound memory tools（只读 / 读写）、JSON Schema、参数校验与 source 注入；
+- memory-pipeline tool-calling curator loop 与内置 `memory-curator` skill/rules。
+
+未实现：
+
+- harness / runtime / 全局 tool registry / 按节点工具权限；memory tools 目前只在 memory-pipeline 内部自动接入；
+- record 节点、会话事件日志、任务上下文、结构化 roadmap 记忆；
+- 真实 `@ifer-ai/llm` 配置与网络端到端测试（当前测试使用 scripted model）；
+- 用户自定义 skill 的来源、编辑、安装；
+- memory-to-memory 路径引用的自动更新；
+- 路由预算、manifest 裁剪、装配日志；
+- MCP、embeddings、SQLite、后台 consolidation、pending/approval 状态。
+
+旧的 v0 设计（`id` / `scope` / `project`、`record` 型存储、路线图参与路由、任务上下文注入）已从当前 memory schema 移除。路线图与运行时仍作为未来目标保留在 [路线图 schema](./roadmap-schema.md) 和 [运行时与前端分离](./runtime-and-ui.md)。

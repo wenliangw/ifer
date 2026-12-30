@@ -1,7 +1,7 @@
 # 路线图 schema v0
 
 > 新 harness 的第二份设计。
-> 上游：[记忆 schema v0](./memory-schema.md)——路线图是**结构型记忆**（`kind: roadmap`），与散文记忆共用存储、`id`、`status`、`revision`、`supersedes`。
+> 上游：[记忆 schema](./memory-schema.md)。本文仍是路线图目标设计，尚未实现；当前 memory 包只实现 file-backed memory tree（散文型 leaf），没有结构型 roadmap 记录。
 > 本文定「图长什么样、谁改得动、什么时候算完」，不定装配器与 UI 实现。
 
 ## 0. 一组前提（已在别的文档里定下，这里只引用）
@@ -49,7 +49,7 @@ nodes: [...]                  # 见 §3
 ---
 ```
 
-**没有 `applies`。** 路线图不参与路由（记忆 schema §3.3）。`labels` 只给 UI。
+**没有 `applies`。** 路线图不参与当前 memory leaf 的 route（记忆 schema 的 route 只处理 leaf）。`labels` 只给 UI。
 
 ## 3. 节点
 
@@ -528,7 +528,7 @@ plan/completed      { plan_id, outcome }
 plan/superseded     { old_plan_id, new_plan_id }
 ```
 
-这些进 append-only 日志（`_logs/`），与记忆 schema §7 的 `memory-inject` 同一个通道。
+这些进 append-only 日志（`_logs/`），与未来运行时事件日志里的 `memory-inject` 同属一个通道（当前未实现）。
 
 `node/stuck` 单独记一条事件，因为它和普通失败不同：它不是「做错了」，是「卡住了」。以后回看这次任务，这条最值钱。
 
