@@ -160,7 +160,7 @@ harness 主进程（完整权限，负责调度）
 - **`catalog:` 集中版本**（`pnpm-workspace.yaml` 的 `catalog:` 段）。各包只写 `"catalog:"`，避免同一个依赖在不同包里漂成不同版本。
 - **`onlyBuiltDependencies`**：显式列出允许跑构建脚本的包（目前只有 `esbuild`）。
 
-### 当前八个基础包 + 根 harness（2026-12）
+### 当前九个包（2026-12）
 
 ```
 packages/
@@ -172,11 +172,12 @@ packages/
   skills/              `@ifer-ai/skills` —— 内置 skill / rules 的只读目录与加载
   memory-pipeline/     `@ifer-ai/memory-pipeline` —— memory-curator 工具调用记忆管道（LLM + memory store tools）
   runtime/             `@ifer-ai/runtime` —— 无 UI 的机械 loop、tool registry 与 tool dispatch
+  harness/             `@ifer-ai/harness` —— 最小 harness 层（instructions + allowed toolsets）
 ```
 
-根包 `@ifer-ai/harness` 目前包含最小 harness 层（instructions + allowed toolsets）。
+根包 `@ifer-ai/workspace` 仅负责 monorepo workspace 管理。
 
-最初的 `protocol` / `host/runtime` 骨架已随 2026-12 的结构重建删除。当前 `config` 依赖 `yaml` 与 `@ifer-ai/logger` 的类型；`llm` 依赖 `@ifer-ai/config` 与 `@ifer-ai/logger` 的类型；`command` 依赖 `@ifer-ai/logger` 的类型；`memory`、`skills` 依赖 `yaml` 与 `@ifer-ai/logger` 的类型（logger 类型为 `import type`，运行时擦除）；`memory-pipeline` 依赖 `@ifer-ai/memory`、`@ifer-ai/skills`、`@ifer-ai/llm` 与 logger 类型；`logger` 无依赖；`runtime` 依赖 `@ifer-ai/llm` 与 logger 类型；根 `@ifer-ai/harness` 依赖 `@ifer-ai/runtime` 与 `@ifer-ai/llm`（测试使用 `@ifer-ai/memory`）；全量 loop/host/roadmap 还没有代码，最小 runtime loop 与 harness 已有。
+最初的 `protocol` / `host/runtime` 骨架已随 2026-12 的结构重建删除。当前 `config` 依赖 `yaml` 与 `@ifer-ai/logger` 的类型；`llm` 依赖 `@ifer-ai/config` 与 `@ifer-ai/logger` 的类型；`command` 依赖 `@ifer-ai/logger` 的类型；`memory`、`skills` 依赖 `yaml` 与 `@ifer-ai/logger` 的类型（logger 类型为 `import type`，运行时擦除）；`memory-pipeline` 依赖 `@ifer-ai/memory`、`@ifer-ai/skills`、`@ifer-ai/llm` 与 logger 类型；`logger` 无依赖；`runtime` 依赖 `@ifer-ai/llm` 与 logger 类型；`@ifer-ai/harness` 依赖 `@ifer-ai/runtime` 与 `@ifer-ai/llm`（测试使用 `@ifer-ai/memory`）；根 workspace `@ifer-ai/workspace` 无运行时依赖；全量 loop/host/roadmap 还没有代码，最小 runtime loop 与 harness 已有。
 
 ## 5. 依赖预算
 

@@ -6,13 +6,14 @@ ifer is an agent runtime built on one substrate — memory — that compiles rul
 into a plan before execution and executes that plan with verifiable outcomes.
 
 > **Status: early development.** The design is written down in [`docs/`](docs/), currently in
-> Chinese. Eight foundation packages exist so far: `@ifer-ai/config`, `@ifer-ai/logger`,
-> `@ifer-ai/llm`, `@ifer-ai/command`, `@ifer-ai/memory`, `@ifer-ai/memory-pipeline`,
-> `@ifer-ai/runtime` and `@ifer-ai/skills`; all are private to the workspace and not published
-> to npm yet. The root package `@ifer-ai/harness` now contains a minimal agent orchestration
-> layer, and `@ifer-ai/runtime` contains a neutral tool-calling execution loop. Memory has a
-> file-backed memory tree with scope-bound memory tools; the full runtime, roadmap and host
-> layers are still at the design stage.
+> Chinese. Nine packages exist so far: `@ifer-ai/config`, `@ifer-ai/logger`, `@ifer-ai/llm`,
+> `@ifer-ai/command`, `@ifer-ai/memory`, `@ifer-ai/memory-pipeline`, `@ifer-ai/runtime`,
+> `@ifer-ai/skills` and `@ifer-ai/harness`; all are private to the workspace and not published
+> to npm yet. The root package `@ifer-ai/workspace` is only the private monorepo workspace.
+> `@ifer-ai/harness` contains the minimal agent orchestration layer, and `@ifer-ai/runtime`
+> contains a neutral tool-calling execution loop. Memory has a file-backed memory tree with
+> scope-bound memory tools; the full runtime, roadmap and host layers are still at the design
+> stage.
 
 ## Design in brief
 
@@ -37,7 +38,7 @@ packages/
   memory-pipeline/ @ifer-ai/memory-pipeline — tool-calling memory curation loop
   runtime/  @ifer-ai/runtime — neutral tool-calling loop and tool registry
   skills/   @ifer-ai/skills — built-in skill registry and rules loader
-src/        @ifer-ai/harness — minimal agent orchestration layer
+  harness/  @ifer-ai/harness — minimal agent orchestration layer
 docs/       design documents (Chinese, v0)
 scripts/    style-check.ts — repository style guard
 ```
@@ -304,7 +305,7 @@ every candidate; the final plain-text reply becomes the outcome reason.
 
 ### `@ifer-ai/harness`
 
-The root package's minimal agent orchestration layer. It prepends instructions, passes the
+The minimal agent orchestration layer. It prepends instructions, passes the
 allowed toolsets to `@ifer-ai/runtime`, and contains no UI, transport, storage, session log or
 runtime loop.
 

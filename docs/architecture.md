@@ -15,7 +15,7 @@
 | `luxit` | *lucere* 的完成时：点亮是已完成、留下状态的动作 | 只押了「点亮」，没覆盖「先想后做」与「记忆基座」；读音还有两种 |
 | `ifer` | 承载：把规则与记忆编进路线图，再一路带到执行 | 现用名；后续工作都在这套名字下做 |
 
-作用域统一为 `@ifer-ai/*`：根包 `@ifer-ai/harness`，当前子包为 `@ifer-ai/config`、`@ifer-ai/logger`、`@ifer-ai/llm`、`@ifer-ai/command`、`@ifer-ai/memory`、`@ifer-ai/memory-pipeline`、`@ifer-ai/runtime`、`@ifer-ai/skills`。
+作用域统一为 `@ifer-ai/*`：根 workspace 为 `@ifer-ai/workspace`（private）；当前子包为 `@ifer-ai/config`、`@ifer-ai/logger`、`@ifer-ai/llm`、`@ifer-ai/command`、`@ifer-ai/memory`、`@ifer-ai/memory-pipeline`、`@ifer-ai/runtime`、`@ifer-ai/skills`、`@ifer-ai/harness`。
 
 `@ifer` 换成 `@ifer-ai` 的原因：npm 上 `ifer` 这个包名已被占用，作用域改挂到新建的组织 `@ifer-ai`。**项目名仍是 `ifer`**——`.ifer` 配置目录、`vendor: 'ifer'` 这些是项目身份，不跟作用域一起改。
 
@@ -137,7 +137,7 @@ L2  任务上下文    每图一份，边做边记，随图归档
 
 新仓库，Cordis 做插件框架，按 DSH 的契约形状自研实现。模块边界如下（名字是建议，不是定稿）。
 
-当前已落地的包（2026-12）：根 `@ifer-ai/harness` 的最小 harness 层，以及 `@ifer-ai/config`、`@ifer-ai/logger`、`@ifer-ai/llm`、`@ifer-ai/command`、`@ifer-ai/memory`、`@ifer-ai/memory-pipeline`、`@ifer-ai/runtime`、`@ifer-ai/skills`；Cordis 尚未接入。下面的模块划分是目标形态，尚未全部实现。
+当前已落地的包（2026-12）：`@ifer-ai/harness` 的最小 harness 层，以及 `@ifer-ai/config`、`@ifer-ai/logger`、`@ifer-ai/llm`、`@ifer-ai/command`、`@ifer-ai/memory`、`@ifer-ai/memory-pipeline`、`@ifer-ai/runtime`、`@ifer-ai/skills`；根 workspace `@ifer-ai/workspace` 仅做仓库管理。Cordis 尚未接入，下面的模块划分是目标形态，尚未全部实现。
 
 ```
 packages/
@@ -184,7 +184,7 @@ packages/
 当前最小实现（2026-12）：
 
 - `@ifer-ai/runtime`（`packages/runtime`）：tool registry、机械 loop、tool dispatch 与 tool result 消息流；无 memory / rules / roadmap / UI。
-- 根 `@ifer-ai/harness`：instructions + 允许的 toolsets → `runtime.run`；无 UI、session、events、storage。
+- `@ifer-ai/harness`：instructions + 允许的 toolsets → `runtime.run`；无 UI、session、events、storage。
 - 职责边界：runtime 只管怎么可靠执行；harness 只管这个 Agent 的 instructions / toolsets / 策略；memory、rules、roadmap 属于 harness 上层组合。两者都不含 UI。
 - session/events、sandbox、transport、agent/sub-agent、roadmap、完整 rule orchestration 尚未实现。
 

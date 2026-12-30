@@ -1,0 +1,16 @@
+{
+  "name": "@ifer-ai/harness",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@ifer-ai/llm": "workspace:*",
+    "@ifer-ai/runtime": "workspace:*"
+  },
+  "devDependencies": {
+    "@ifer-ai/memory": "workspace:*"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}

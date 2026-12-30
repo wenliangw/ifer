@@ -3,7 +3,7 @@
 > [总体架构](./architecture.md) §8 的展开。本文定「核心运行时靠什么面与外界交互、各种前端怎么接」。
 > 目标形态：桌面端 / 服务器端纯运行时（OpenClaw 那种，可 TUI 或第三方软件接入）/ Web 页面，同一套核心。
 >
-> **当前实现（2026-12）：** `@ifer-ai/runtime` 提供无 UI 的机械 loop / tool registry；根 `@ifer-ai/harness` 提供 instructions + 允许 toolsets 的最小编排层。host / transport / event surfaces、session log、UI 仍是目标设计。
+> **当前实现（2026-12）：** `@ifer-ai/runtime` 提供无 UI 的机械 loop / tool registry；`@ifer-ai/harness` 提供 instructions + 允许 toolsets 的最小编排层。host / transport / event surfaces、session log、UI 仍是目标设计。
 
 ## 1. 一条总原则
 
