@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import type { LLMMessage } from '@ifer-ai/llm'
+import { createContext } from '@ifer-ai/context'
 import { RUNTIME_CODE } from '@ifer-ai/runtime'
 import type {
   RuntimeCode,
@@ -22,6 +22,7 @@ function sessionErrorOf(result: { readonly code: string; readonly reason?: strin
 
 /** Creates a minimal agent orchestration layer over a runtime. */
 export function createHarness(options: HarnessOptions): Harness {
+  const context = createContext()
   return {
     run: async (input) => {
       const session = options.session
@@ -43,10 +44,10 @@ export function createHarness(options: HarnessOptions): Harness {
         if (!started.success) {
           return failureResult(RUNTIME_CODE.SESSION_FAILED, sessionErrorOf(started))
         }
-        const messages: LLMMessage[] = [
-          { role: 'system', content: options.instructions },
-          ...session.messages(),
-        ]
+        const messages = context.assemble({
+          instructions: options.instructions,
+          messages: session.messages(),
+        }).messages
         const result = await options.runtime.run({
           messages,
           ...(options.toolsets !== undefined ? { toolsets: options.toolsets } : {}),
@@ -76,11 +77,13 @@ export function createHarness(options: HarnessOptions): Harness {
         }
         return result
       }
-      const messages: LLMMessage[] = [
-        { role: 'system', content: options.instructions },
-        ...(input.history ?? []),
-        { role: 'user', content: input.message },
-      ]
+      const messages = context.assemble({
+        instructions: options.instructions,
+        messages: [
+          ...(input.history ?? []),
+          { role: 'user', content: input.message },
+        ],
+      }).messages
       return options.runtime.run({
         messages,
         ...(options.toolsets !== undefined ? { toolsets: options.toolsets } : {}),

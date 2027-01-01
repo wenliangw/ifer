@@ -168,6 +168,7 @@ packages/
   logger/              `@ifer-ai/logger` —— 消息输出
   llm/                 `@ifer-ai/llm` —— OpenAI 兼容与 Claude Messages 协议的流式对话与 tool_call 解析
   command/             `@ifer-ai/command` —— 工作区内的 read_file / write_file / bash 工具
+  context/             `@ifer-ai/context` —— 最小确定性 context 装配（instructions / history / candidates）
   memory/              `@ifer-ai/memory` —— 文件化 memory tree（ls/read/search/route/tools/write/update/split）
   skills/              `@ifer-ai/skills` —— 内置 skill / rules 的只读目录与加载
   memory-pipeline/     `@ifer-ai/memory-pipeline` —— memory-curator 工具调用记忆管道（LLM + memory store tools）
@@ -177,7 +178,7 @@ packages/
 
 根包 `@ifer-ai/workspace` 仅负责 monorepo workspace 管理。
 
-最初的 `protocol` / `host/runtime` 骨架已随 2026-12 的结构重建删除。当前 `config` 依赖 `yaml` 与 `@ifer-ai/logger` 的类型；`llm` 依赖 `@ifer-ai/config` 与 `@ifer-ai/logger` 的类型；`command` 依赖 `@ifer-ai/logger` 的类型；`memory`、`skills` 依赖 `yaml` 与 `@ifer-ai/logger` 的类型（logger 类型为 `import type`，运行时擦除）；`memory-pipeline` 依赖 `@ifer-ai/memory`、`@ifer-ai/skills`、`@ifer-ai/llm` 与 logger 类型；`logger` 无依赖；`runtime` 依赖 `@ifer-ai/llm` 与 logger 类型；`@ifer-ai/harness` 依赖 `@ifer-ai/runtime`、`@ifer-ai/llm`、`@ifer-ai/memory` 与 `@ifer-ai/memory-pipeline`（测试使用 `@ifer-ai/skills`）；根 workspace `@ifer-ai/workspace` 无运行时依赖；全量 host/roadmap 还没有代码；最小 runtime loop、session/event log、tool registry 与 harness 已有。
+最初的 `protocol` / `host/runtime` 骨架已随 2026-12 的结构重建删除。当前 `config` 依赖 `yaml` 与 `@ifer-ai/logger` 的类型；`llm` 依赖 `@ifer-ai/config` 与 `@ifer-ai/logger` 的类型；`command` 依赖 `@ifer-ai/logger` 的类型；`memory`、`skills` 依赖 `yaml` 与 `@ifer-ai/logger` 的类型（logger 类型为 `import type`，运行时擦除）；`memory-pipeline` 依赖 `@ifer-ai/memory`、`@ifer-ai/skills`、`@ifer-ai/llm` 与 logger 类型；`logger` 无依赖；`runtime` 依赖 `@ifer-ai/llm` 与 logger 类型；`@ifer-ai/context` 依赖 `@ifer-ai/llm` 与 `@ifer-ai/memory`；`@ifer-ai/harness` 依赖 `@ifer-ai/context`、`@ifer-ai/runtime`、`@ifer-ai/llm`、`@ifer-ai/memory` 与 `@ifer-ai/memory-pipeline`（测试使用 `@ifer-ai/skills`）；根 workspace `@ifer-ai/workspace` 无运行时依赖；全量 host/roadmap 还没有代码；最小 runtime loop、session/event log、tool registry、context 装配与 harness 已有。
 
 ## 5. 依赖预算
 

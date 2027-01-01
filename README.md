@@ -6,14 +6,15 @@ ifer is an agent runtime built on one substrate — memory — that compiles rul
 into a plan before execution and executes that plan with verifiable outcomes.
 
 > **Status: early development.** The design is written down in [`docs/`](docs/), currently in
-> Chinese. Nine packages exist so far: `@ifer-ai/config`, `@ifer-ai/logger`, `@ifer-ai/llm`,
+> Chinese. Ten packages exist so far: `@ifer-ai/config`, `@ifer-ai/logger`, `@ifer-ai/llm`,
 > `@ifer-ai/command`, `@ifer-ai/memory`, `@ifer-ai/memory-pipeline`, `@ifer-ai/runtime`,
-> `@ifer-ai/skills` and `@ifer-ai/harness`; all are private to the workspace and not published
-> to npm yet. The root package `@ifer-ai/workspace` is only the private monorepo workspace.
-> `@ifer-ai/harness` contains the minimal agent orchestration layer, and `@ifer-ai/runtime`
-> contains a neutral tool-calling execution loop and a minimal append-only session/event log.
-> Memory has a file-backed memory tree with scope-bound memory tools; context compression, the
-> full runtime, roadmap and host layers are still at the design stage.
+> `@ifer-ai/context`, `@ifer-ai/skills` and `@ifer-ai/harness`; all are private to the workspace
+> and not published to npm yet. The root package `@ifer-ai/workspace` is only the private monorepo workspace.
+> `@ifer-ai/harness` contains the minimal agent orchestration layer, `@ifer-ai/runtime` contains
+> a neutral tool-calling execution loop and a minimal append-only session/event log, and
+> `@ifer-ai/context` contains minimal deterministic context assembly. Memory has a file-backed
+> memory tree with scope-bound memory tools; context compression, the full runtime, roadmap and
+> host layers are still at the design stage.
 
 ## Design in brief
 
@@ -34,6 +35,7 @@ packages/
   logger/   @ifer-ai/logger — message emission only; hosts render
   llm/      @ifer-ai/llm — streaming chat completions and tool calls (OpenAI + Claude)
   command/  @ifer-ai/command — local read_file / write_file / bash tools
+  context/  @ifer-ai/context — minimal deterministic context assembly
   memory/   @ifer-ai/memory — file-backed memory tree and model-facing memory tools
   memory-pipeline/ @ifer-ai/memory-pipeline — tool-calling memory curation loop
   runtime/  @ifer-ai/runtime — neutral tool-calling loop, tool registry and session event log
@@ -219,6 +221,27 @@ monotonic `seq` and a timestamp. With a harness-attached session, runtime writes
 and step lifecycle events; the harness writes `turn/started`, `turn/completed` and
 `turn/failed`. Raw events are never compressed; context compression is a separate
 harness/context-assembly policy and is not implemented here yet.
+
+### `@ifer-ai/context`
+
+Minimal deterministic model-context assembly. It prepends instructions and optional routed
+memory candidates to conversation messages. It does not call models, choose routes, compress
+or enforce token budgets.
+
+```ts
+import { createContext } from '@ifer-ai/context'
+
+const context = createContext()
+const { messages } = context.assemble({
+  instructions: '...',
+  messages: [...history, { role: 'user', content: '...' }],
+  candidates: routeResult.data,
+})
+```
+
+Candidates are rendered in order under `## Applicable memory` with their path, enforcement,
+`when`, and body. The harness uses this assembler for base instruction/history assembly;
+route candidates are not automatically passed into `run` yet.
 
 ### `@ifer-ai/memory`
 

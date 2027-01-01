@@ -1,0 +1,13 @@
+{
+  "name": "@ifer-ai/context",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@ifer-ai/llm": "workspace:*",
+    "@ifer-ai/memory": "workspace:*"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}

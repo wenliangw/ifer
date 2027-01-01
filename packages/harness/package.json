@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "dependencies": {
+    "@ifer-ai/context": "workspace:*",
     "@ifer-ai/llm": "workspace:*",
     "@ifer-ai/memory": "workspace:*",
     "@ifer-ai/memory-pipeline": "workspace:*",

@@ -66,8 +66,20 @@ importers:
         specifier: 'catalog:'
         version: 2.8.1
 
+  packages/context:
+    dependencies:
+      '@ifer-ai/llm':
+        specifier: workspace:*
+        version: link:../llm
+      '@ifer-ai/memory':
+        specifier: workspace:*
+        version: link:../memory
+
   packages/harness:
     dependencies:
+      '@ifer-ai/context':
+        specifier: workspace:*
+        version: link:../context
       '@ifer-ai/llm':
         specifier: workspace:*
         version: link:../llm
