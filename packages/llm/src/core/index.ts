@@ -8,6 +8,8 @@ import {
 import { streamChat } from '../stream/index.ts'
 import type { LLM, LLMModelManager } from '../types/index.ts'
 
+export { createConservativeTokenizer } from './tokenizer/index.ts'
+
 /**
  * Creates a model client over the injected config instance. Config errors do not throw:
  * `model.list()` is empty, `model.get()` is undefined, `model.set()` returns a failure
