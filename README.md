@@ -153,6 +153,10 @@ string), optional `usage`, then either `finish` or a terminal `error` chunk. Exp
 carry `LLM_*` codes in the `LogResult` shape and never throw. Tool call fragments are assembled
 in this package.
 
+`createConservativeTokenizer()` exports an upper-bound token counter for text, messages, tools
+and requests. It counts UTF-8 bytes plus framing overhead and may overcount; precise provider
+tokenizers can implement the `Tokenizer` interface later.
+
 ### `@ifer-ai/command`
 
 Local file and bash commands bound to a workspace root. `createCommand({ root })` returns
@@ -224,9 +228,9 @@ harness/context-assembly policy and is not implemented here yet.
 
 ### `@ifer-ai/context`
 
-Minimal deterministic model-context assembly. It prepends instructions and optional routed
-memory candidates to conversation messages. It does not call models, choose routes, compress
-or enforce token budgets.
+Minimal deterministic model-context assembly and validation. It prepends instructions and
+optional routed memory candidates to conversation messages. It does not call models, choose
+routes or compress.
 
 ```ts
 import { createContext } from '@ifer-ai/context'
@@ -242,6 +246,12 @@ const { messages } = context.assemble({
 Candidates are rendered in order under `## Applicable memory` with their path, enforcement,
 `when`, and body. The harness uses this assembler for base instruction/history assembly;
 route candidates are not automatically passed into `run` yet.
+
+`context.validate({ ...input, tools, budget: { contextLength, maxOutputTokens } })` returns
+`{ ok, inputTokens, inputBudget, contextLength, maxOutputTokens, reason? }`. Validation counts
+the assembled messages and tool definitions with the default conservative tokenizer (UTF-8
+bytes plus overhead; it may overestimate). It is explicit: `harness.run` does not call it
+automatically yet. A custom `Tokenizer` can be supplied via `createContext({ tokenizer })`.
 
 ### `@ifer-ai/memory`
 

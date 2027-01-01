@@ -184,7 +184,7 @@ packages/
 当前最小实现（2026-12）：
 
 - `@ifer-ai/runtime`（`packages/runtime`）：tool registry、机械 loop、tool dispatch、tool result 消息流与 append-only session/event log（JSONL store、session/turn/step/tool 事件类型、`messages()` / `steps()` 投影；runtime 写 step/tool 事件）；无 memory / rules / roadmap / UI。
-- `@ifer-ai/context`（`packages/context`）：instructions + 对话消息 + 可选候选 memory → messages；渲染候选；不做预算/裁剪/压缩/memory-driven policy。
+- `@ifer-ai/context`（`packages/context`）：instructions + 对话消息 + 可选候选 memory → messages；渲染候选；`validate` 用保守 tokenizer 校验 `contextLength` / `maxOutputTokens`（messages + tools）；不做裁剪/压缩/memory-driven policy；校验尚未自动接入 harness.run。
 - `@ifer-ai/harness`：instructions + 允许的 toolsets → `runtime.run`；基础消息经 `@ifer-ai/context` 装配；可选绑定 session 写 turn 生命周期事件；可选 memory 配置：`curateMemory` 消费 memory-pipeline（显式 candidate + completed session turn 的 source），`routeMemory` 将 `memory.route` 结果作为候选 leaf 交给 context 层（不注入、不裁剪、不写 manifest）；无 UI、storage。
 - 职责边界：runtime 只管怎么可靠执行并记录事件；harness 只管这个 Agent 的 instructions / toolsets / session-turn 生命周期 / 策略；memory、rules、roadmap 属于 harness 上层组合。两者都不含 UI。
 - sandbox、transport、agent/sub-agent、roadmap、完整 rule orchestration、上下文压缩尚未实现。

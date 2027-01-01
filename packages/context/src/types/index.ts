@@ -1,1 +1,9 @@
-export type { Context, ContextInput, ContextOutcome } from './context.ts'
+export type {
+  Context,
+  ContextBudget,
+  ContextInput,
+  ContextOptions,
+  ContextOutcome,
+  ContextValidation,
+  ContextValidationInput,
+} from './context.ts'

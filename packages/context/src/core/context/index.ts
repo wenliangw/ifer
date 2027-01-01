@@ -1,5 +1,14 @@
+import { createConservativeTokenizer } from '@ifer-ai/llm'
+import type { Tokenizer } from '@ifer-ai/llm'
 import type { MemoryLeaf } from '@ifer-ai/memory'
-import type { Context, ContextInput, ContextOutcome } from '../../types/index.ts'
+import type {
+  Context,
+  ContextInput,
+  ContextOptions,
+  ContextOutcome,
+  ContextValidation,
+  ContextValidationInput,
+} from '../../types/index.ts'
 
 function renderCandidates(candidates: readonly MemoryLeaf[]): string {
   const blocks = candidates.map((leaf) => {
@@ -32,7 +41,66 @@ function assemble(input: ContextInput): ContextOutcome {
   }
 }
 
-/** Creates a minimal deterministic context assembler. */
-export function createContext(): Context {
-  return { assemble }
+function validate(
+  input: ContextValidationInput,
+  tokenizer: Tokenizer,
+): ContextValidation {
+  const { contextLength, maxOutputTokens } = input.budget
+  const inputBudget = Math.max(0, contextLength - maxOutputTokens)
+  if (
+    !Number.isInteger(contextLength) ||
+    contextLength <= 0 ||
+    !Number.isInteger(maxOutputTokens) ||
+    maxOutputTokens <= 0
+  ) {
+    return {
+      ok: false,
+      inputTokens: 0,
+      inputBudget,
+      contextLength,
+      maxOutputTokens,
+      reason: 'contextLength and maxOutputTokens must be positive integers',
+    }
+  }
+  if (inputBudget <= 0) {
+    return {
+      ok: false,
+      inputTokens: 0,
+      inputBudget,
+      contextLength,
+      maxOutputTokens,
+      reason: 'maxOutputTokens must be less than contextLength',
+    }
+  }
+  const { messages } = assemble(input)
+  const inputTokens = tokenizer.countRequest({
+    messages,
+    ...(input.tools !== undefined ? { tools: input.tools } : {}),
+  })
+  if (inputTokens > inputBudget) {
+    return {
+      ok: false,
+      inputTokens,
+      inputBudget,
+      contextLength,
+      maxOutputTokens,
+      reason: 'input tokens exceed the model context budget',
+    }
+  }
+  return {
+    ok: true,
+    inputTokens,
+    inputBudget,
+    contextLength,
+    maxOutputTokens,
+  }
+}
+
+/** Creates a minimal deterministic context assembler and validator. */
+export function createContext(options: ContextOptions = {}): Context {
+  const tokenizer = options.tokenizer ?? createConservativeTokenizer()
+  return {
+    assemble,
+    validate: (input) => validate(input, tokenizer),
+  }
 }

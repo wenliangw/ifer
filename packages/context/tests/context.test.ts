@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import type { LLMMessage } from '@ifer-ai/llm'
+import type { LLMMessage, ToolDefinition } from '@ifer-ai/llm'
 import type { MemoryLeaf } from '@ifer-ai/memory'
 import { createContext } from '../src/index.ts'
 
@@ -76,5 +76,47 @@ describe('context', () => {
         system.content.indexOf('preference.md'),
       )
     }
+  })
+
+  test('validates the assembled context and tool definitions against a model budget', () => {
+    const context = createContext()
+    const tool: ToolDefinition = {
+      name: 'echo',
+      description: 'Echo text.',
+      parameters: { type: 'object' },
+    }
+    const input = {
+      instructions: 'Be helpful.',
+      messages,
+      candidates: [leaf()],
+      budget: { contextLength: 4000, maxOutputTokens: 500 },
+    }
+    const withoutTools = context.validate(input)
+    expect(withoutTools.ok).toBe(true)
+    expect(withoutTools.inputBudget).toBe(3500)
+    expect(withoutTools.inputTokens).toBeGreaterThan(0)
+
+    const withTools = context.validate({ ...input, tools: [tool] })
+    expect(withTools.inputTokens).toBeGreaterThan(withoutTools.inputTokens)
+    expect(withTools.ok).toBe(true)
+  })
+
+  test('rejects a context that exceeds or has an invalid model budget', () => {
+    const context = createContext()
+    const oversized = context.validate({
+      instructions: 'Be helpful.',
+      messages: [{ role: 'user', content: 'x'.repeat(300) }],
+      budget: { contextLength: 200, maxOutputTokens: 100 },
+    })
+    expect(oversized.ok).toBe(false)
+    expect(oversized.reason).toContain('exceed')
+
+    const invalid = context.validate({
+      instructions: '',
+      messages: [],
+      budget: { contextLength: 100, maxOutputTokens: 100 },
+    })
+    expect(invalid.ok).toBe(false)
+    expect(invalid.reason).toContain('less than')
   })
 })
