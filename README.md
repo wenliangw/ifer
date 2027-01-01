@@ -153,7 +153,7 @@ string), optional `usage`, then either `finish` or a terminal `error` chunk. Exp
 carry `LLM_*` codes in the `LogResult` shape and never throw. Tool call fragments are assembled
 in this package.
 
-`createConservativeTokenizer()` exports an upper-bound token counter for text, messages, tools
+`createTokenizer()` exports an upper-bound token counter for text, messages, tools
 and requests. It counts UTF-8 bytes plus framing overhead and may overcount; precise provider
 tokenizers can implement the `Tokenizer` interface later.
 

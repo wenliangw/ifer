@@ -1,4 +1,4 @@
-import { createConservativeTokenizer } from '@ifer-ai/llm'
+import { createTokenizer } from '@ifer-ai/llm'
 import type { Tokenizer } from '@ifer-ai/llm'
 import type { MemoryLeaf } from '@ifer-ai/memory'
 import type {
@@ -98,7 +98,7 @@ function validate(
 
 /** Creates a minimal deterministic context assembler and validator. */
 export function createContext(options: ContextOptions = {}): Context {
-  const tokenizer = options.tokenizer ?? createConservativeTokenizer()
+  const tokenizer = options.tokenizer ?? createTokenizer()
   return {
     assemble,
     validate: (input) => validate(input, tokenizer),

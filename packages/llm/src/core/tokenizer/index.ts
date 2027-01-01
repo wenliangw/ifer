@@ -11,13 +11,13 @@ function serializedBytes(value: unknown): number {
 }
 
 /**
- * Creates a dependency-free conservative tokenizer.
+ * Creates the default dependency-free conservative tokenizer.
  *
  * This is an upper-bound counter, not a model-specific tokenizer: it counts UTF-8 bytes of
  * serialized messages/tools plus framing overhead. It may overcount, but never relies on a
  * provider-specific vocabulary. A precise provider tokenizer can replace it through `Tokenizer`.
  */
-export function createConservativeTokenizer(): Tokenizer {
+export function createTokenizer(): Tokenizer {
   function countMessages(messages: readonly LLMMessage[]): number {
     let total = 0
     for (const message of messages) {

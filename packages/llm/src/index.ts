@@ -6,7 +6,7 @@
  */
 
 export { LLM_CODE } from './constants/index.ts'
-export { createConservativeTokenizer, createLLM } from './core/index.ts'
+export { createTokenizer, createLLM } from './core/index.ts'
 export type { LLMChunk, LLMErrorChunk, LLMFinishReason, LLMUsage } from './types/index.ts'
 export type { LLMCode } from './types/index.ts'
 export type { LLMConfig, LLMModelConfig, LLMModelInfo, LLMProtocol } from './types/index.ts'
